@@ -7,6 +7,24 @@ time of writing)
 
 This report separates what is done and checked from what still needs doing.
 
+## 0. Short answer: is the playbook complete?
+
+No. The playbook is about 20% done. The repo is not finished.
+
+| Playbook part | Status |
+|---------------|--------|
+| Phase 0 — baseline checks and branch | Done (branch created, checks run) |
+| Phase 1.1 — benchmark to 0.90 or more | Done (33/33, 0 false positives, gate 0.90, CI job added) |
+| Phase 1.2 — repo, docs, release hygiene | About 60% done. Version 1.1.0, CHANGELOG and docs index are done. Docs archive, new screenshots, push, tag and live deploy check are not done. |
+| Phase 2 — AgentGuard prompt-injection probe | Not started. `backend/app/core/agent_guard/` is empty. Only a draft in `stash@{0}`. |
+| Phase 3 — Python AST taint SAST | Not started. `python_taint.py` does not exist. |
+| Phase 4 — scanner depth (7 items) | Not started. |
+| Phase 5 — CLI package, GitHub Action, frontend polish | Not started. CLI is not on PyPI. |
+| Section 12 "done forever" list | Not met. AgentGuard, taint SAST, mass-assignment rule, rate-limit rule, packaged CLI and GitHub Action are all missing. |
+
+Leaving GitHub push, tags and deploy aside, the code work still to do is
+Phases 2 to 5. That is the larger part of the playbook (weeks of work).
+
 ## 1. Done in this pass
 
 | Item | Evidence |
@@ -63,15 +81,16 @@ Ordered by playbook phase. Items in section 1 are done.
   `docs/EVIDENCE-FINAL.md`.
 - [ ] Update the "8/8" CI mentions in `docs/` to the new job count only after
   the 9-job run is green on GitHub. Do not change historical run records.
+- [x] Docs index: `docs/INDEX.md` created.
 - [ ] Docs consolidation: create `docs/archive/` and move superseded strategy,
-  audit, and spec docs there; add a short docs index. Root docs to keep:
+  audit, and spec docs there. Root docs to keep:
   README, LIMITATIONS, ROADMAP, ARCHITECTURE, CLI, API, DEPLOYMENT-GUIDE,
   SECURITY, EVIDENCE-FINAL, PROJECT-PREVIEW, CHANGELOG, BENCHMARK.
 - [ ] Recapture screenshots from the live deploy (desktop 1440 px and mobile
   390 px) and replace the old images in `docs/screenshots/`.
 - [ ] Confirm `.gitignore` and `git ls-files` still exclude secrets, `.env.local`,
   local DB/log files, virtualenvs and `node_modules`.
-- [ ] Fix `docs/ROADMAP.md` line about "AI Security Copilot with Ollama
+- [x] Fix `docs/ROADMAP.md` line about "AI Security Copilot with Ollama
   integration" so it matches the shipped rule-based Copilot.
 
 ### Phase 2 — AgentGuard (not started, largest item)
