@@ -2,15 +2,17 @@
 
 Date: 2026-12-31
 Reference: `SentinelAI_Project_Playbook_10_of_10.md`
-Branch: `fix/benchmark-and-release-hygiene` (local commits; not pushed at the
-time of writing)
+Branch: `fix/benchmark-and-release-hygiene`, merged fast-forward to `main` and pushed
+Tag: `v1.4.0` on `6ad2a4e`
 Version in the tree: **1.4.0**
 
 ## 0. Short answer
 
-**All playbook code phases (0–5) are implemented and checked locally.** The only
-work left needs GitHub/Vercel access: push, merge, tag, live deploy verification
-and new screenshots. No push, tag or deploy happened in this pass.
+**All playbook code phases (0–5) are implemented, checked, pushed and deployed.**
+CI run 52945976195 on `6ad2a4e` is 9/9 green, the live API serves `6ad2a4e`
+(`/api/v1/version`) and the live web serves bundle `index-BejgjWRk.js`. The only
+items left are optional polish (new screenshots, a browser check of `/agent-guard`,
+running the GitHub Action once, PyPI publish).
 
 | Playbook part | Status |
 |---------------|--------|
@@ -112,16 +114,22 @@ and new screenshots. No push, tag or deploy happened in this pass.
 - Docs archive: 16 superseded strategy/audit/design docs moved to `docs/archive/`
   with an index; `docs/INDEX.md` updated; moved-doc links fixed.
 
-## 3. Remaining work (needs push / GitHub / Vercel access)
+## 3. Pushed, deployed and verified (2026-12-31)
 
-- [ ] Delete or move the stale local tags `v1.1.0` and `v1.2.0` (August 2026, do
-  not point at HEAD), then tag `v1.4.0`.
-- [ ] Push `fix/benchmark-and-release-hygiene`, open/merge to `main`, push tag.
-- [ ] Watch the 9-job CI run on GitHub (new `Scanner benchmark` job), then update
-  the "8/8" CI mentions in docs. Old run records stay as history.
-- [ ] After Vercel rebuild: `curl https://sentinelai-api.vercel.app/api/health`
-  and `/api/v1/version` (expect `1.4.0`), record served commit and bundle hash in
-  `docs/PROJECT-PREVIEW.md` and `docs/EVIDENCE-FINAL.md`.
+- [x] Deleted stale local tags `v1.1.0` and `v1.2.0`; tagged `v1.4.0` on `6ad2a4e`.
+- [x] Merged `fix/benchmark-and-release-hygiene` fast-forward into `main`; pushed
+  `main`, the branch and tag `v1.4.0`.
+- [x] CI run 52945976195 on `6ad2a4e`: **9/9 success**, including the new
+  `Scanner benchmark` job. `docs/PROJECT-PREVIEW.md` and `docs/EVIDENCE-FINAL.md`
+  record the new run; older 8/8 run records stay as history.
+- [x] Live API checked: `/api/health` healthy; `/api/v1/version` returns commit
+  `6ad2a4e330fd...`, build `6ad2a4e`; `/api/agent-guard/corpus` and `/probe`
+  return 401 without a token (routes live).
+- [x] Live web checked: HTTP 200, bundle `assets/index-BejgjWRk.js` matches the
+  local build.
+
+## 3b. Remaining optional work
+
 - [ ] Recapture screenshots from the live deploy (1440 px and 390 px).
 - [ ] Open `/agent-guard` in the browser against the live deploy to confirm the
   page renders; it was checked by tests and build only, not viewed.
@@ -133,8 +141,8 @@ and new screenshots. No push, tag or deploy happened in this pass.
 
 ## 4. Facts to keep honest
 
-- Nothing was pushed, tagged or deployed. The live sites still serve the older
-  build; `docs/PROJECT-PREVIEW.md` keeps that record until the push happens.
+- Code commit `6ad2a4e` is deployed. Later docs-only commits rebuild Vercel
+  again with the same web bundle.
 - AgentGuard tests a fixed 40-case corpus with a phrase-based refusal list;
   unusual refusals become indeterminate. DNS rebinding is not fully prevented.
 - Taint analysis is Python-only and intraprocedural; no path-sensitive checks.

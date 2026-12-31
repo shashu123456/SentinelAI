@@ -10,7 +10,7 @@ prioritized, reproducible findings with a fix instruction for each.
 | API health | https://sentinelai-api.vercel.app/api/health — HTTP 200 |
 | API version | https://sentinelai-api.vercel.app/api/v1/version |
 | Source | https://github.com/shashu123456/SentinelAI |
-| CI | code fix [run 44374212731](https://github.com/shashu123456/SentinelAI/actions/runs/44374212731) — 8/8; docs [run 44537481731](https://github.com/shashu123456/SentinelAI/actions/runs/44537481731) — 8/8 |
+| CI | v1.4.0 [run 52945976195](https://github.com/shashu123456/SentinelAI/actions/runs/52945976195) on `6ad2a4e` — 9/9; earlier: code fix run 44374212731 — 8/8, docs run 44537481731 — 8/8 |
 
 > The health route is `/api/health` (or `/api/v1/health`). `/health` returns 404 —
 > verified against the live API on 2026-11-18.
@@ -175,11 +175,12 @@ a Docker build, and a post-deploy smoke test.
 
 | Evidence | Value |
 |---|---|
-| CI runs | 44374212731 on code commit `342b29b` and 44537481731 on docs commit `6d011fa` — both 8/8 green (backend tests, backend lint & type check, frontend test & build, CodeQL python, CodeQL javascript, secret scanning, Docker build, deployment smoke) |
+| CI runs | [52945976195](https://github.com/shashu123456/SentinelAI/actions/runs/52945976195) on `6ad2a4e` — **9/9 green** (backend lint & type check, backend tests, frontend test & build, CodeQL python, CodeQL javascript, secret scanning, scanner benchmark, Docker build, deployment smoke). Earlier: 44374212731 and 44537481731 — 8/8 green |
 | Backend tests | 1,166 passed / 2 skipped / 17 deselected in the full local run on 2026-12-31 (`docs/EVIDENCE-FINAL.md` §15); earlier record: 1,090 passed / 2 skipped (`§7`) |
 | Frontend tests | 35 passed / 35 (`npm test` in `frontend`, re-run 2026-12-31) and `npm run build` exit 0 |
 | Scanner benchmark | 42 of 42 expected findings, 0 false positives (spec 25/25, SAST 10/10, deps 7/7), re-measured 2026-12-31 with `tests/benchmark/run_benchmark.py`; gate 0.90 overall and per class — see `docs/BENCHMARK.md` |
-| Live API | `/api/v1/version` returned code commit `342b29b` at capture time; docs commit `6d011fa` was observed live afterwards (docs-only rebuild, same bundle) |
+| Live API | Verified 2026-12-31 after the v1.4.0 push: `/api/health` -> `{"status":"healthy"}`; `/api/v1/version` -> commit `6ad2a4e330fd3b2330db21d326381bca3de11c40`, build `6ad2a4e`; `GET /api/agent-guard/corpus` and `POST /api/agent-guard/probe` -> 401 without a token (routes live). Earlier record: commit `342b29b` / docs `6d011fa` |
+| Web build | `https://sentinelai-web.vercel.app/` -> HTTP 200; serves bundle `assets/index-BejgjWRk.js`, the same bundle hash as the local `npm run build` for `6ad2a4e` |
 | HTTP surface | 182 route decorators (`@router.get|post|put|patch|delete`) across the routers in `backend/app/api` |
 | Screenshots | 20 files in `docs/screenshots`: 5 demo-path captures from `342b29b`, 12 earlier page captures from `70c6fef`, 1 historical before-dark landing, 2 badge crops — listed in `docs/EVIDENCE-FINAL.md` §11 with pixel dimensions and colour counts |
 

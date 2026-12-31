@@ -540,12 +540,12 @@ that runs the real engines in-process over 10 committed cases.
 
 ---
 
-## 15. Phases 2–5 verification (2026-12-31, local; live deploy pending push)
+## 15. Phases 2–5 verification (2026-12-31, local and deployed)
 
-This pass completes the remaining playbook code work on branch
-`fix/benchmark-and-release-hygiene` (AgentGuard, taint SAST and scanner depth
-ship together in version 1.4.0). Nothing was pushed, tagged or deployed in this
-pass, so earlier live-build records above remain the last deployed state.
+This pass completes the remaining playbook code work (AgentGuard, taint SAST,
+scanner depth and packaging ship together in version 1.4.0, commit `6ad2a4e`).
+Branch `fix/benchmark-and-release-hygiene` was merged fast-forward into `main`,
+stale local tags v1.1.0/v1.2.0 were removed, and tag `v1.4.0` was pushed.
 
 ### AgentGuard
 
@@ -603,9 +603,25 @@ pass, so earlier live-build records above remain the last deployed state.
 - Tracked-file audit: no `.env.local`, `.secrets`, `sessions_store.db`,
   `sentinelai.log`, `node_modules` or venv tracked; only `.env.example` tracked.
 
+### Deploy and CI verification (2026-12-31)
+
+- GitHub Actions run [52945976195](https://github.com/shashu123456/SentinelAI/actions/runs/52945976195)
+  on `6ad2a4e` (`main`): **9/9 success** — backend lint & type check, backend
+  tests, frontend test & build, CodeQL python, CodeQL javascript, secret
+  scanning, **scanner benchmark** (new job), Docker build, deployment smoke.
+- Live API `https://sentinelai-api.vercel.app/api/health` -> `{"status":"healthy"}`.
+- Live API `https://sentinelai-api.vercel.app/api/v1/version` -> commit
+  `6ad2a4e330fd3b2330db21d326381bca3de11c40`, build `6ad2a4e`, env `production`.
+- Live web `https://sentinelai-web.vercel.app/` -> HTTP 200, serves
+  `assets/index-BejgjWRk.js` (same hash as the local build for `6ad2a4e`).
+- Live `GET /api/agent-guard/corpus` and `POST /api/agent-guard/probe` return 401
+  without a token, so the new routes are deployed behind auth.
+- Docs-only commits after `6ad2a4e` rebuild Vercel again with the same bundle.
+
 ### Not done in this pass
 
-- No push, tag or deploy. `docs/PROJECT-PREVIEW.md` live-build record still
-  points at the last deployed commit.
-- No new live screenshots (a push and Vercel rebuild are needed first).
-- The 9-job CI count stays unverified until the workflow runs on GitHub.
+- No new live screenshots were captured; `/agent-guard` was not opened in a
+  browser (checked by tests and build only).
+- The composite GitHub Action was parsed and its CLI commands tested locally; it
+  was not run as a workflow on GitHub.
+- `sentinelai-cli` was not published to PyPI (wheel built and checked locally).
