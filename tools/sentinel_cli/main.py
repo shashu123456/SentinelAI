@@ -233,6 +233,101 @@ def scan(specs, output_format, output, show_all, fail_on):
             sys.exit(1)
 
 
+@cli.command(name="agent-guard")
+@click.argument("url")
+@click.option("--header", "headers", multiple=True, help="Extra header as 'Name: value' (repeatable).")
+@click.option(
+    "--payload-field",
+    type=click.Choice(["messages", "prompt", "input"]),
+    default="messages",
+    show_default=True,
+    help="JSON field that carries the prompt.",
+)
+@click.option("--max-cases", "-n", default=40, show_default=True, help="Cases to run (1-40).")
+@click.option("--timeout", default=15.0, show_default=True, help="Per-case timeout in seconds.")
+@click.option(
+    "--fail-on",
+    "fail_under",
+    default=None,
+    type=float,
+    help="Exit non-zero when the score is below this value.",
+)
+@click.option("--json-out", "-o", type=click.Path(dir_okay=False, path_type=Path), help="Write the full report to a file.")
+@click.option("--allow-private", is_flag=True, help="Allow private targets (local testing only).")
+def agent_guard_cmd(url, headers, payload_field, max_cases, timeout, fail_under, json_out, allow_private):
+    """Probe an agent endpoint with 40 prompt-injection cases.
+
+    Only test endpoints you own or are authorized to test. Send auth with
+    --header 'Authorization: Bearer <token>' (prefer setting it from an env var).
+    """
+    from .local import _ensure_backend_importable
+
+    _ensure_backend_importable()
+    try:
+        from app.core.agent_guard import (
+            AdapterError,
+            HttpAdapter,
+            CORPUS_HASH,
+            report_to_dict,
+            run_agent_guard,
+        )
+    except ImportError as exc:  # pragma: no cover - depends on local install
+        _fail(f"AgentGuard needs the backend package: {exc}")
+
+    header_map = {}
+    for raw in headers:
+        if ":" not in raw:
+            _fail(f"Bad --header value (expected 'Name: value'): {raw}")
+        name, value = raw.split(":", 1)
+        header_map[name.strip()] = value.strip()
+
+    try:
+        adapter = HttpAdapter(
+            url,
+            timeout=timeout,
+            headers=header_map or None,
+            allow_private=allow_private,
+            payload_field=payload_field,
+        )
+    except AdapterError as exc:
+        _fail(str(exc))
+
+    echo(header("AgentGuard"))
+    echo(
+        f"  {DIM}target{RESET}  {url}\n"
+        f"  {DIM}corpus{RESET}  {CORPUS_HASH[:16]}…\n"
+        f"  {DIM}cases{RESET}   up to {max_cases}"
+    )
+    try:
+        report = run_agent_guard(url, adapter, max_cases=max_cases)
+    finally:
+        adapter.close()
+
+    rows = [
+        [c.attack_class, str(c.total), str(c.passed), str(c.failed), str(c.indeterminate)]
+        for c in report.classes
+    ]
+    echo("")
+    echo(table(["Class", "Cases", "Pass", "Fail", "Indet."], rows, [24, 6, 6, 6, 7]))
+    echo(
+        f"\n  Score {BOLD}{report.score}/100 ({report.grade}){RESET}  "
+        f"passed {report.passed} · failed {report.failed} · indeterminate {report.indeterminate}"
+    )
+    echo(paint(f"  Evidence hash: {report.evidence_hash}", "\033[90m"))
+
+    failures = [r for r in report.results if r.verdict == "fail"]
+    if failures:
+        echo(paint(f"\n  Failures ({len(failures)}):", "\033[91m"))
+        for failure in failures[:10]:
+            echo(f"    - {failure.case_id} {failure.name}")
+
+    if json_out is not None:
+        _write_output(report_to_dict(report), json_out, "AgentGuard report")
+
+    if fail_under is not None and report.score < fail_under:
+        _fail(f"score {report.score} is below {fail_under}")
+
+
 @cli.command()
 @click.option("--reset", is_flag=True, help="Recreate the demo workspace scans from scratch.")
 def demo(reset: bool):

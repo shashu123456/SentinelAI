@@ -48,6 +48,7 @@ SPEC_CASES = (
     "resource-limits.json",
 )
 SAST_FIXTURE = HERE / "fixtures" / "sast"
+TAINT_FIXTURE = HERE / "fixtures" / "taint"
 DEPS_FIXTURE = HERE / "fixtures" / "requirements-vulnerable.txt"
 
 
@@ -100,6 +101,7 @@ def deps_finding_keys(path: Path) -> list[str]:
 def load_cases() -> list[Case]:
     cases = [Case(f"spec/{name}", "spec", HERE / name, spec_finding_keys) for name in SPEC_CASES]
     cases.append(Case("sast", "sast", SAST_FIXTURE, sast_finding_keys))
+    cases.append(Case("sast-taint", "sast", TAINT_FIXTURE, sast_finding_keys))
     cases.append(Case("deps", "deps", DEPS_FIXTURE, deps_finding_keys))
     return cases
 

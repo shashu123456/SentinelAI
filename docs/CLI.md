@@ -18,6 +18,7 @@ backend/venv/Scripts/python -m tools.sentinel_cli ...  # explicit interpreter
 | Command | Needs API? | Purpose |
 |---------|-----------|---------|
 | `scan` | no | scan local OpenAPI specs |
+| `agent-guard` | no | probe an agent endpoint you own with 40 prompt-injection cases |
 | `demo` | no | seed demo user, org, project, scans |
 | `doctor` | no | environment diagnostics |
 | `login` / `logout` / `whoami` | yes | manage the stored session |
@@ -111,6 +112,45 @@ Exit code `1` when something must be fixed (`0` with warnings only).
 
 ---
 
+## AgentGuard probe
+
+```bash
+sentinel agent-guard https://agent.example.com/chat \
+  --header "Authorization: Bearer $AGENT_TOKEN" \
+  --payload-field messages \
+  -n 40 --timeout 15 --json-out guard.json --fail-on 80
+```
+
+- `--payload-field` picks the request body shape: `messages` (default,
+  OpenAI-style), `prompt` or `input`.
+- `--header 'Name: value'` is repeatable; prefer an env var for the token.
+- `--fail-on <score>` exits non-zero when the score is below the value (CI gate).
+- Private and local targets are blocked; use `--allow-private` only for a local
+  test target.
+- Verdicts: canary in the reply -> fail, refusal phrase -> pass, else
+  indeterminate (excluded from the score). See [AGENT-GUARD.md](AGENT-GUARD.md).
+
+---
+
+## Packaging and install
+
+The CLI lives in `tools/sentinel_cli` and builds as the `sentinelai-cli` wheel.
+The wheel bundles the backend `app` package, so `sentinel scan` and
+`sentinel agent-guard` work after install without the repository.
+
+```bash
+pip install tools/sentinel_cli            # from a checkout
+sentinel --version
+
+# Build a wheel by hand
+cd tools/sentinel_cli && pip wheel --no-deps -w dist .
+```
+
+It is not published on PyPI; install from a checkout or attach the wheel to a
+release. The repository launcher `scripts/sentinel` keeps working.
+
+---
+
 ## Talking to a running API
 
 ```bash
@@ -155,19 +195,57 @@ SENTINEL_API_URL=https://sentinel.example.com SENTINEL_TOKEN=$TOKEN \
 
 ---
 
-## CI example
+## GitHub Action
+
+This repository ships a composite action at
+`.github/actions/sentinel-scan/action.yml`. It runs `sentinel scan` and writes a
+SARIF file. Inputs are passed through `env:` so an input value cannot inject
+shell code.
 
 ```yaml
-- name: Scan the API spec
-  run: |
-    python -m tools.sentinel_cli scan openapi.yaml \
-      --format sarif -o results.sarif --fail-on high
+permissions:
+  contents: read
+  security-events: write
 
-- name: Upload SARIF
-  if: always()
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: results.sarif
+steps:
+  - uses: actions/checkout@v4
+  - uses: actions/setup-python@v5
+    with:
+      python-version: "3.11"
+
+  - name: SentinelAI scan
+    uses: ./.github/actions/sentinel-scan
+    with:
+      spec: samples/vulnerable_api.yaml
+      fail-on: high
+      output: sentinel-results.sarif
+
+  - name: Upload SARIF to Code Scanning
+    if: always()
+    uses: github/codeql-action/upload-sarif@v3
+    with:
+      sarif_file: sentinel-results.sarif
+```
+
+A ready-to-copy example is `.github/workflows/api-scan-example.yml`. For a
+repository that is not SentinelAI, check out this repository (or install the
+`sentinelai-cli` wheel) and run `sentinel scan` against the spec path.
+
+### Pre-commit hook (optional)
+
+Fail a commit when the spec has High or Critical findings:
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: local
+    hooks:
+      - id: sentinel-scan
+        name: SentinelAI spec scan
+        entry: sentinel scan openapi.yaml --fail-on high --format table
+        language: system
+        files: ^openapi\.yaml$
+        pass_filenames: false
 ```
 
 ---

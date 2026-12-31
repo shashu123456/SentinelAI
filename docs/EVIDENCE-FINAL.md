@@ -426,7 +426,7 @@ Inspected by eye after capture: `landing.png`, `landing-dark.png`,
 The recruiter-facing summary of this evidence is
 [`docs/PROJECT-PREVIEW.md`](PROJECT-PREVIEW.md); CV wording is checked claim by claim
 against the product in
-[`docs/CV-SENTINELAI-ALIGNMENT.md`](CV-SENTINELAI-ALIGNMENT.md).
+[`docs/archive/CV-SENTINELAI-ALIGNMENT.md`](archive/CV-SENTINELAI-ALIGNMENT.md).
 
 ### Previous UI build (historical): `a38693e`
 
@@ -537,3 +537,75 @@ that runs the real engines in-process over 10 committed cases.
 - Removed the old `weak-headers.json` case: it expected header checks that the
   static spec scanner does not implement.
 - mypy error in `app/api/routes/scans.py` fixed (typed count dict).
+
+---
+
+## 15. Phases 2–5 verification (2026-12-31, local; live deploy pending push)
+
+This pass completes the remaining playbook code work on branch
+`fix/benchmark-and-release-hygiene` (AgentGuard, taint SAST and scanner depth
+ship together in version 1.4.0). Nothing was pushed, tagged or deployed in this
+pass, so earlier live-build records above remain the last deployed state.
+
+### AgentGuard
+
+- Corpus: 40 cases, 6 classes, unique canary per case, stable `CORPUS_HASH`.
+- Engine: consent gate (`authorized: true`), SSRF guard (blocks private,
+  loopback, link-local, metadata and non-global addresses; no URL credentials),
+  no redirects, timeout, 16 KB response cap, blocked hop-by-hop headers.
+- Scoring: canary -> fail, refusal phrase -> pass, else indeterminate (excluded
+  from score); grade bands A/B/C/D/F; evidence hash over case ids, verdicts and
+  response digests.
+- API: `GET /api/agent-guard/corpus`, `POST /api/agent-guard/probe` (max 8 cases
+  per request), `POST /api/agent-guard/report`.
+- CLI: `sentinel agent-guard` and `sentinelai agent-guard`.
+- UI: `/agent-guard` page (form, consent checkbox, batched progress, score/grade,
+  class table, case verdicts, evidence hash copy, JSON download).
+- Tests: `backend/tests/test_agent_guard.py` — 44 passed, including a fixture HTTP
+  server (vulnerable, resistant, ambiguous, slow, redirect, oversized, error),
+  SSRF block matrix, API flow and secret-header redaction.
+
+### Python AST taint-lite SAST
+
+- `app/core/sast_engine/python_taint.py`: 6 rules (command, SQL, SSRF, path,
+  eval/exec, template), intraprocedural, sanitizers and constant allow-list
+  lookup, dedupe against regex findings on the same line and CWE.
+- Samples: `samples/taint_vulnerable.py`, `samples/taint_safe.py`.
+- Tests: `backend/tests/test_python_taint.py` — 15 passed.
+
+### Scanner depth and packaging
+
+- New checks SA-22 (mass assignment, CWE-915), SA-23 (state-changing endpoint
+  missing 429), SA-24 (operation `security: []` override), SA-25 (undefined
+  security scheme), SA-26 (overly broad OAuth scope). Registry: 26 entries.
+- Dependency findings include `upgrade_to` and `upgrade_recommendation`.
+- CVSS helper clamps scores into the severity band.
+- `sentinelai-cli-1.4.0-py3-none-any.whl` built locally (165 files, includes
+  `app.core.agent_guard` and `app.core.sast_engine.python_taint`); extracted
+  wheel ran `--version`, `scan samples/vulnerable_api.yaml --format json` and
+  `agent-guard --help` with exit code 0.
+- Composite GitHub Action `.github/actions/sentinel-scan/action.yml` and example
+  workflow `.github/workflows/api-scan-example.yml`; pre-commit docs in CLI.md.
+- Benchmark re-measured: 42 of 42 expected findings, 0 FP (spec 25/25, SAST
+  10/10, deps 7/7), exit 0.
+- Tests: `backend/tests/test_scanner_depth.py` — 15 passed.
+
+### Full local checks (2026-12-31)
+
+- Backend: `pytest -q` -> **1,166 passed, 2 skipped, 17 deselected** (exit 0,
+  14m32s).
+- `black --check app tests` -> clean (233 files); `ruff check app tests` -> clean;
+  `mypy app --no-incremental` -> Success, 175 source files.
+- Frontend: `npm test -- --run` -> 35 passed (6 files); `npm run build` -> exit 0.
+- Benchmark: 42/42, 0 FP, exit 0 (see §15 above and `docs/BENCHMARK.md`).
+- Wheel: `sentinelai_cli-1.4.0-py3-none-any.whl` built (165 files); extracted
+  wheel ran `--version`, `scan ... --format json` and `agent-guard --help` (exit 0).
+- Tracked-file audit: no `.env.local`, `.secrets`, `sessions_store.db`,
+  `sentinelai.log`, `node_modules` or venv tracked; only `.env.example` tracked.
+
+### Not done in this pass
+
+- No push, tag or deploy. `docs/PROJECT-PREVIEW.md` live-build record still
+  points at the last deployed commit.
+- No new live screenshots (a push and Vercel rebuild are needed first).
+- The 9-job CI count stays unverified until the workflow runs on GitHub.

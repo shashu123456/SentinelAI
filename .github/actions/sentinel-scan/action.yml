@@ -1,0 +1,39 @@
+name: SentinelAI API Security Scan
+description: Scan an OpenAPI specification with SentinelAI and write a SARIF file for GitHub Code Scanning.
+
+inputs:
+  spec:
+    description: Path to the OpenAPI/Swagger specification (.json, .yaml, .yml).
+    required: true
+  fail-on:
+    description: Fail the step when a finding at or above this severity exists (none, info, low, medium, high, critical).
+    required: false
+    default: high
+  output:
+    description: Destination path for the SARIF file.
+    required: false
+    default: sentinel-results.sarif
+  format:
+    description: Output format (sarif, json, markdown, table).
+    required: false
+    default: sarif
+
+runs:
+  using: composite
+  steps:
+    - name: Install CLI dependencies
+      shell: bash
+      run: python -m pip install --quiet click requests PyYAML
+    - name: Run SentinelAI scan
+      shell: bash
+      # Inputs are passed through env: so a crafted input cannot inject shell code.
+      env:
+        SENTINEL_SPEC: ${{ inputs.spec }}
+        SENTINEL_FAIL_ON: ${{ inputs.fail-on }}
+        SENTINEL_OUTPUT: ${{ inputs.output }}
+        SENTINEL_FORMAT: ${{ inputs.format }}
+      run: |
+        python -m tools.sentinel_cli scan "$SENTINEL_SPEC" \
+          --format "$SENTINEL_FORMAT" \
+          -o "$SENTINEL_OUTPUT" \
+          --fail-on "$SENTINEL_FAIL_ON"

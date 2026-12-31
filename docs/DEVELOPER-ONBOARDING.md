@@ -207,7 +207,7 @@ affected frontend tests. Commit messages must follow Conventional Commits.
 | `ModuleNotFoundError` in backend | `make install-backend` (venv is stale) |
 | Frontend can't reach the API | `.env.local` `VITE_API_URL` must match the backend port |
 | Tests fail on a fresh clone | `make install-backend` may still be running |
-| `make lint` reports many errors | pre-existing debt, not yours — `make lint-changed` gates only your edits (see [TECHNICAL-DEBT-REPORT.md](TECHNICAL-DEBT-REPORT.md)) |
+| `make lint` reports many errors | pre-existing debt, not yours — `make lint-changed` gates only your edits (see [archive/TECHNICAL-DEBT-REPORT.md](archive/TECHNICAL-DEBT-REPORT.md)) |
 | Port 8080 taken (playground) | `PLAYGROUND_PORT=8088 make playground` |
 
 Still stuck? Run `make doctor` and read the detail column — it names the exact

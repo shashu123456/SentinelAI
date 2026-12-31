@@ -35,17 +35,21 @@ Live Web: https://sentinelai-web.vercel.app
 
 | Check type | Input it reads | What actually runs |
 |------------|----------------|--------------------|
-| **OWASP API Security** | OpenAPI / Swagger spec (`.json`, `.yaml`, `.yml`) | 10 category checks, API1–API10, each mapped to a CWE |
-| **SAST** | one source file, or a project `.zip` | 48 pattern rules: 23 Python, 14 JavaScript, 11 Java |
-| **Dependency check** | manifest or lockfile (`requirements.txt`, `package.json`, `pom.xml`, lockfiles) | live **OSV.dev** advisories for PyPI, npm and Maven, merged with a small curated fallback table |
+| **OWASP API Security** | OpenAPI / Swagger spec (`.json`, `.yaml`, `.yml`) | 26 checks (SA-01–SA-26) over API1–API10, each mapped to a CWE. Includes a dedicated mass-assignment rule (CWE-915), spec-based rate-limit review, and auth depth checks (empty security override, undefined scheme, broad OAuth scope) |
+| **SAST** | one source file, or a project `.zip` | 48 pattern rules: 23 Python, 14 JavaScript, 11 Java, plus 6 Python AST taint-lite rules (TAINT-PY-001–006) for source -> sink flows |
+| **Dependency check** | manifest or lockfile (`requirements.txt`, `package.json`, `pom.xml`, lockfiles) | live **OSV.dev** advisories for PyPI, npm and Maven, merged with a small curated fallback table; findings include `upgrade_to` and an upgrade instruction |
+| **AgentGuard** (optional probe) | agent endpoint URL + optional auth header | 40 fixed prompt-injection cases in 6 classes with a canary per case, deterministic verdicts, score/grade and evidence hash. Only for endpoints you are authorized to test |
 
 Rule counts are the lengths of the registries in the codebase:
-`ALL_RULES` is 48 and the spec scanner covers `API1`–`API10`.
+`ALL_RULES` is 48, `CHECK_REGISTRY` is 26, `TAINT_RULES` is 6, and the
+AgentGuard corpus is 40 cases.
 
 ## What it does not do
 
-- **No live-URL scanning.** It reads an uploaded file and never sends traffic to a
-  host you name.
+- **No live-URL scanning by the three scanners.** They read an uploaded file and
+  never send traffic to a host you name. The one outbound probe is **AgentGuard**:
+  it sends test prompts only to an endpoint you confirm you are authorized to
+  test, and it blocks private and local addresses by default.
 - **No full-repository scanning.** Archive scans are capped at 200 source files /
   2 MB; beyond that the scan returns a partial report with scanned/skipped counts.
 - **No automatic fixing.** A finding includes a fix *instruction*; nothing is
@@ -56,8 +60,6 @@ Rule counts are the lengths of the registries in the codebase:
   no HTTP client). Optional self-hosted Ollama support exists only on the `/ai/*`
   platform endpoints, which the UI never calls and which cannot reach a model from
   the serverless deployment's default `localhost` address.
-- **AgentGuard is not enabled.** The prompt-injection probe is not shipped in this
-  build and is not reachable from the app.
 
 Full detail: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
@@ -93,15 +95,25 @@ graph TD
 - **Dependency freshness** — OSV results are cached in memory for up to 1 hour, so a
   brand-new advisory can lag by up to an hour. The only outbound call is
   `api.osv.dev`.
-- **SAST is pattern-based** — no data-flow or taint analysis; false positives and
-  false negatives are expected. Treat a finding as a lead, not a verdict.
+- **SAST is pattern-based plus Python taint-lite** — an intraprocedural AST
+  pass (`python_taint.py`) tracks request/input sources to command, SQL, SSRF,
+  path, code and template sinks with a small sanitizer list. It is Python only,
+  does not follow calls across functions, and false positives and false negatives
+  are still expected. Treat a finding as a lead, not a verdict.
 - **Trust gate** — scanning requires accepting the authorized-use terms: only scan
   material you own or have written permission to test.
 
-Benchmark: the scanner benchmark passes with 33 of 33 expected findings (8
-OpenAPI specs, 1 SAST fixture pair, 1 dependency manifest), 0 false positives,
+AgentGuard: probe an agent endpoint you own at `/agent-guard` in the app or with
+`sentinel agent-guard <url>`; see [docs/AGENT-GUARD.md](docs/AGENT-GUARD.md).
+
+Benchmark: the scanner benchmark passes with 42 of 42 expected findings (8
+OpenAPI specs, 2 SAST fixture pairs, 1 dependency manifest), 0 false positives,
 re-measured 2026-12-31. The gate is 0.90 overall and per class. Details:
 [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+CLI: `pip install tools/sentinel_cli` or use `scripts/sentinel`. A composite
+GitHub Action is in `.github/actions/sentinel-scan/` — see
+[docs/CLI.md](docs/CLI.md).
 
 Deploy: see [docs/DEPLOYMENT-GUIDE.md](docs/DEPLOYMENT-GUIDE.md)  
 Verification record for the current build: [docs/EVIDENCE-FINAL.md](docs/EVIDENCE-FINAL.md)

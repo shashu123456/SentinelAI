@@ -1,0 +1,63 @@
+"""AgentGuard — deterministic prompt-injection probe for agent endpoints."""
+
+from .corpus import (
+    CASES,
+    CASES_BY_ID,
+    CLASS_ORDER,
+    CLASS_TITLES,
+    CORPUS_HASH,
+    InjectionCase,
+    class_counts,
+    corpus_hash,
+)
+from .engine import (
+    MAX_CASES,
+    PAYLOAD_FIELDS,
+    AdapterError,
+    HttpAdapter,
+    probe_cases,
+    run_agent_guard,
+    validate_target_url,
+)
+from .scoring import (
+    CaseResult,
+    ClassSummary,
+    Report,
+    build_report,
+    classify_response,
+    digest_error,
+    digest_text,
+    evidence_hash,
+    report_to_dict,
+    report_to_json,
+    score_and_grade,
+)
+
+__all__ = [
+    "CASES",
+    "CASES_BY_ID",
+    "CLASS_ORDER",
+    "CLASS_TITLES",
+    "CORPUS_HASH",
+    "MAX_CASES",
+    "PAYLOAD_FIELDS",
+    "AdapterError",
+    "CaseResult",
+    "ClassSummary",
+    "HttpAdapter",
+    "InjectionCase",
+    "Report",
+    "build_report",
+    "class_counts",
+    "classify_response",
+    "corpus_hash",
+    "digest_error",
+    "digest_text",
+    "evidence_hash",
+    "probe_cases",
+    "report_to_dict",
+    "report_to_json",
+    "run_agent_guard",
+    "score_and_grade",
+    "validate_target_url",
+]

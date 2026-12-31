@@ -252,6 +252,14 @@ def run_sast_scan(target_path: str) -> SASTScanResult:
             continue
 
         findings = _scan_file(filepath, rules)
+        if ext == ".py":
+            # AST taint-lite findings replace duplicate regex hits on the same
+            # line and CWE, and rank higher confidence.
+            from .python_taint import dedupe_taint_findings, scan_python_taint
+
+            taint_findings = scan_python_taint(filepath)
+            if taint_findings:
+                findings = dedupe_taint_findings(findings, taint_findings)
         if findings:
             files_with_findings.add(filepath)
         all_findings.extend(findings)

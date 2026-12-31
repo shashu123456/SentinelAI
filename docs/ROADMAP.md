@@ -1,8 +1,10 @@
 # SentinelAI — Product Roadmap
 
-> Status 2026-12-31: v1.1.0 adds a real benchmark harness (33/33 findings, 0 FP).
-> AgentGuard is still not enabled; see `docs/PROJECT-STATUS-REPORT.md` for the
-> done vs remaining list.
+> Status 2026-12-31: v1.4.0 adds AgentGuard (40-case prompt-injection probe),
+> Python AST taint-lite SAST, scanner-depth rules (mass assignment CWE-915,
+> state-changing rate limits, auth depth), CLI wheel + GitHub Action, and a real
+> benchmark harness (42/42 findings, 0 FP). Live deploy verification is pending
+> a push; see `docs/PROJECT-STATUS-REPORT.md` for the exact done vs remaining list.
 
 ## Completed Features (Phases 1-13)
 

@@ -318,6 +318,89 @@ SENSITIVE_RESPONSE_PROPERTIES = [
 ]
 
 
+MASS_ASSIGNMENT_PROPERTIES = {
+    "role",
+    "roles",
+    "is_admin",
+    "is_superuser",
+    "admin",
+    "verified",
+    "email_verified",
+    "is_verified",
+    "balance",
+    "credits",
+    "owner_id",
+    "created_at",
+    "updated_at",
+    "password_hash",
+    "permissions",
+    "account_type",
+    "tier",
+    "is_active",
+}
+
+
+def _is_mass_assignment_property(name: str) -> bool:
+    return name.strip().lower() in MASS_ASSIGNMENT_PROPERTIES
+
+
+def _check_mass_assignment(parsed_api: dict) -> list[dict]:
+    """Writable request properties that clients must not control (CWE-915)."""
+    findings = []
+
+    for ep in parsed_api["endpoints"]:
+        if ep["method"] not in ("POST", "PUT", "PATCH"):
+            continue
+
+        request_body = ep.get("request_body")
+        if not request_body:
+            continue
+
+        schema = _get_request_schema(request_body)
+        if not schema:
+            continue
+
+        for prop_name, prop_def in (schema.get("properties", {}) or {}).items():
+            if not _is_mass_assignment_property(prop_name):
+                continue
+            if isinstance(prop_def, dict) and prop_def.get("readOnly") is True:
+                continue
+            findings.append(
+                _make_finding(
+                    vuln_name=f"Mass Assignment: Exposed Sensitive Property: '{prop_name}'",
+                    owasp_cat="API3",
+                    severity="High",
+                    description=(
+                        f"Request body property '{prop_name}' on '{ep['method']} {ep['path']}' "
+                        "is writable by the client and matches a privileged or "
+                        "server-controlled field."
+                    ),
+                    evidence=(
+                        f"Property '{prop_name}' is present in the request schema and is "
+                        "not marked readOnly: true."
+                    ),
+                    impact=(
+                        "Attackers can set privileged fields (role, ownership, verification "
+                        "flags, balances) by adding them to the request body."
+                    ),
+                    remediation=(
+                        "Bind request bodies to an allow-list DTO, mark server-controlled "
+                        "fields readOnly, and reject unknown properties."
+                    ),
+                    endpoint=ep["path"],
+                    method=ep["method"],
+                    confidence=80,
+                    detection_reason=(
+                        f"Writable request property '{prop_name}' matches a privileged or "
+                        "server-controlled field name for mass assignment."
+                    ),
+                    cwe_id="CWE-915",
+                )
+            )
+
+    return findings
+
+
 def _check_api3_broken_object_property_level_authorization(parsed_api: dict) -> list[dict]:
     findings = []
 
@@ -335,6 +418,9 @@ def _check_api3_broken_object_property_level_authorization(parsed_api: dict) -> 
 
         properties = schema.get("properties", {})
         for prop_name, prop_def in properties.items():
+            if _is_mass_assignment_property(prop_name):
+                # Covered by the dedicated mass-assignment rule (SA-22).
+                continue
             prop_lower = prop_name.lower()
             for pattern in SENSITIVE_PROPERTY_PATTERNS:
                 if pattern in prop_lower:
@@ -545,6 +631,57 @@ def _check_auth_rate_limiting(parsed_api: dict) -> list[dict]:
                     cwe_id="CWE-770",
                 )
             )
+
+    return findings
+
+
+def _check_state_changing_rate_limits(parsed_api: dict) -> list[dict]:
+    """State-changing endpoints must document a 429 response.
+
+    Spec-based review only: a 429 entry in the spec shows throttling is intended;
+    it does not prove the deployed gateway enforces it.
+    """
+    findings = []
+
+    for ep in parsed_api["endpoints"]:
+        if ep["method"] not in ("POST", "PUT", "PATCH", "DELETE"):
+            continue
+        path = ep["path"]
+        if _is_health_or_meta(path):
+            continue
+        if any(re.search(pattern, path, re.IGNORECASE) for pattern in AUTH_PATH_PATTERNS):
+            continue  # SA-08 covers authentication endpoints
+        responses = ep.get("responses", {}) or {}
+        if "429" in responses:
+            continue
+        findings.append(
+            _make_finding(
+                vuln_name="State-Changing Endpoint Missing Rate Limiting",
+                owasp_cat="API4",
+                severity="Medium",
+                description=(
+                    f"State-changing endpoint '{ep['method']} {path}' does not document a "
+                    "429 (Too Many Requests) response."
+                ),
+                evidence=f"No 429 response defined on {ep['method']} {path}",
+                impact=(
+                    "Without documented throttling, abuse of writes, bulk operations, or "
+                    "business flows can exhaust resources and enable fraud."
+                ),
+                remediation=(
+                    "Document and enforce per-user/per-IP rate limits and return HTTP 429 "
+                    "with Retry-After on state-changing endpoints."
+                ),
+                endpoint=path,
+                method=ep["method"],
+                confidence=60,
+                detection_reason=(
+                    f"'{ep['method']} {path}' changes state and does not declare a 429 "
+                    "rate-limit response."
+                ),
+                cwe_id="CWE-770",
+            )
+        )
 
     return findings
 
@@ -977,6 +1114,153 @@ def _check_api8_security_misconfiguration(parsed_api: dict) -> list[dict]:
     return findings
 
 
+BROAD_OAUTH_SCOPES = {
+    "*",
+    "all",
+    "admin",
+    "write",
+    "root",
+    "full_access",
+    "full-access",
+    "superuser",
+}
+
+
+def _security_scheme_names(requirements: list) -> set[str]:
+    names: set[str] = set()
+    for requirement in requirements or []:
+        if isinstance(requirement, dict):
+            for key in requirement:
+                if isinstance(key, str):
+                    names.add(key)
+    return names
+
+
+def _check_auth_security_depth(parsed_api: dict) -> list[dict]:
+    """Deeper OpenAPI auth review: overrides, undefined schemes and broad scopes."""
+    findings = []
+    schemes_info = parsed_api.get("security_schemes", {}) or {}
+    schemes = schemes_info.get("schemes", {}) or {}
+    global_security = schemes_info.get("global_security", []) or []
+
+    if global_security:
+        for ep in parsed_api["endpoints"]:
+            if ep.get("has_operation_security") and ep.get("security") == []:
+                findings.append(
+                    _make_finding(
+                        vuln_name="Endpoint Explicitly Disables Required Authentication",
+                        owasp_cat="API2",
+                        severity="High",
+                        description=(
+                            f"Endpoint '{ep['method']} {ep['path']}' sets security: [] and "
+                            "overrides the global security requirements."
+                        ),
+                        evidence=(
+                            "Operation security is [] while the specification defines "
+                            f"global security {global_security}."
+                        ),
+                        impact=(
+                            "Clients can call this endpoint without credentials even though "
+                            "the API requires authentication by default."
+                        ),
+                        remediation=(
+                            "Remove the empty security override, or document why the "
+                            "endpoint is public and add compensating controls."
+                        ),
+                        endpoint=ep["path"],
+                        method=ep["method"],
+                        confidence=80,
+                        detection_reason=(
+                            "Operation-level security: [] disables the inherited global "
+                            "security requirement."
+                        ),
+                        cwe_id="CWE-306",
+                    )
+                )
+
+    referenced: set[str] = _security_scheme_names(global_security)
+    for ep in parsed_api["endpoints"]:
+        referenced |= _security_scheme_names(ep.get("security", []))
+    missing = sorted(name for name in referenced if name not in schemes)
+    if missing:
+        findings.append(
+            _make_finding(
+                vuln_name="Security Requirement References Undefined Scheme",
+                owasp_cat="API2",
+                severity="High",
+                description=(
+                    "Security requirements reference scheme(s) not declared in the "
+                    f"specification: {missing}."
+                ),
+                evidence=(
+                    f"Referenced but undefined: {missing}. Defined schemes: {sorted(schemes)}."
+                ),
+                impact=(
+                    "Clients and gateways cannot apply the intended authentication; "
+                    "implementations may silently treat the endpoint as public."
+                ),
+                remediation=(
+                    "Declare every referenced scheme under components.securitySchemes "
+                    "(or securityDefinitions) with its type and settings."
+                ),
+                confidence=85,
+                detection_reason=(
+                    f"Security requirements reference {missing} but the specification "
+                    "does not define them."
+                ),
+                cwe_id="CWE-287",
+            )
+        )
+
+    for scheme_name, scheme in schemes.items():
+        if not isinstance(scheme, dict) or scheme.get("type") != "oauth2":
+            continue
+        flows = scheme.get("flows", {}) or {}
+        for flow_name, flow in flows.items():
+            if not isinstance(flow, dict):
+                continue
+            for scope in flow.get("scopes", {}) or {}:
+                scope_lower = str(scope).strip().lower()
+                if (
+                    scope_lower in BROAD_OAUTH_SCOPES
+                    or "admin" in scope_lower
+                    or "write" in scope_lower
+                    or scope_lower.endswith(":*")
+                    or scope_lower.endswith(".*")
+                ):
+                    findings.append(
+                        _make_finding(
+                            vuln_name=f"Overly Broad OAuth Scope: '{scope}'",
+                            owasp_cat="API5",
+                            severity="Medium",
+                            description=(
+                                f"OAuth2 scheme '{scheme_name}' (flow '{flow_name}') declares "
+                                f"broad scope '{scope}'."
+                            ),
+                            evidence=(
+                                f"Scheme '{scheme_name}' flow '{flow_name}' scopes: "
+                                f"{sorted((flow.get('scopes') or {}).keys())}"
+                            ),
+                            impact=(
+                                "A single token can perform wide read/write or administrative "
+                                "actions, increasing the impact of a leaked token."
+                            ),
+                            remediation=(
+                                "Split broad scopes into least-privilege scopes and require "
+                                "explicit consent per scope."
+                            ),
+                            confidence=65,
+                            detection_reason=(
+                                f"OAuth scope '{scope}' looks broad "
+                                "(admin/write/full-access/wildcard)."
+                            ),
+                            cwe_id="CWE-269",
+                        )
+                    )
+
+    return findings
+
+
 def _check_insecure_transport(parsed_api: dict) -> list[dict]:
     findings = []
     servers = parsed_api.get("servers", []) or []
@@ -1332,5 +1616,45 @@ CHECK_REGISTRY: list[RegistryEntry] = [
         "cwe_id": "CWE-918",
         "description": "Detects external API URLs consumed by the server without validation.",
         "check": _check_api10_unsafe_consumption_of_apis,
+    },
+    {
+        "id": "SA-22",
+        "name": "Mass Assignment (CWE-915)",
+        "category": "API3",
+        "cwe_id": "CWE-915",
+        "description": "Detects writable privileged/server-controlled request properties (role, is_admin, balance, owner_id, ...).",
+        "check": _check_mass_assignment,
+    },
+    {
+        "id": "SA-23",
+        "name": "State-Changing Endpoint Missing Rate Limiting",
+        "category": "API4",
+        "cwe_id": "CWE-770",
+        "description": "Detects POST/PUT/PATCH/DELETE endpoints without a documented 429 response (spec-based review).",
+        "check": _check_state_changing_rate_limits,
+    },
+    {
+        "id": "SA-24",
+        "name": "Operation Disables Global Authentication",
+        "category": "API2",
+        "cwe_id": "CWE-306",
+        "description": "Detects operations that override global security with security: [].",
+        "check": _check_auth_security_depth,
+    },
+    {
+        "id": "SA-25",
+        "name": "Undefined Security Scheme Reference",
+        "category": "API2",
+        "cwe_id": "CWE-287",
+        "description": "Detects security requirements that reference schemes missing from the spec.",
+        "check": _check_auth_security_depth,
+    },
+    {
+        "id": "SA-26",
+        "name": "Overly Broad OAuth Scope",
+        "category": "API5",
+        "cwe_id": "CWE-269",
+        "description": "Detects OAuth2 scopes that grant broad admin/write access.",
+        "check": _check_auth_security_depth,
     },
 ]

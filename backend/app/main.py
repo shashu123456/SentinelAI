@@ -11,6 +11,7 @@ from app.api.middleware import envelope_middleware
 from app.api.routes import (
     account,
     admin,
+    agent_guard,
     ai_platform,
     api_keys,
     audit,
@@ -218,6 +219,7 @@ app.include_router(auth.router)
 app.include_router(account.router)
 app.include_router(admin.router)
 app.include_router(scans.router)
+app.include_router(agent_guard.router)
 app.include_router(websocket.router)
 app.include_router(security.router)
 app.include_router(security_events.router)

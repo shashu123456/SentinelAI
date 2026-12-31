@@ -70,6 +70,8 @@ class DepFindingResponse(BaseModel):
     cwe_id: str
     description: str
     fixed_in: str
+    upgrade_to: str = ""
+    upgrade_recommendation: str = ""
     ecosystem: str
     file_path: str
     url: str = ""

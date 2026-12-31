@@ -36,9 +36,10 @@ prioritized, reproducible findings with a fix instruction for each.
 
 | Scanner | Input it reads | What actually runs |
 |---|---|---|
-| API spec | OpenAPI/Swagger `.json`, `.yaml`, `.yml` | 10 OWASP API Top 10 checks, API1–API10, each mapped to a CWE |
-| Dependencies | `requirements.txt`, `package.json`, `pom.xml`, lockfiles | live **OSV.dev** advisories (PyPI, npm, Maven) merged with a curated fallback |
-| SAST | one source file, or a project `.zip` | 48 pattern rules: 23 Python, 14 JavaScript, 11 Java |
+| API spec | OpenAPI/Swagger `.json`, `.yaml`, `.yml` | 26 OWASP API checks (SA-01–SA-26) over API1–API10, each mapped to a CWE; includes mass assignment (CWE-915), state-changing rate-limit review and auth depth checks |
+| Dependencies | `requirements.txt`, `package.json`, `pom.xml`, lockfiles | live **OSV.dev** advisories (PyPI, npm, Maven) merged with a curated fallback; findings include an upgrade instruction |
+| SAST | one source file, or a project `.zip` | 48 pattern rules: 23 Python, 14 JavaScript, 11 Java, plus 6 Python AST taint-lite rules (TAINT-PY-001–006) |
+| AgentGuard (optional probe) | agent endpoint URL + optional auth header | 40 fixed prompt-injection cases in 6 classes, canary verdicts, score/grade and evidence hash; only for endpoints you are authorized to test |
 
 "Source Code" in the UI is the **input** to the SAST scanner. There is no fourth
 engine.
@@ -155,9 +156,10 @@ Browser (React 18 + Vite)
    | HTTPS, JWT bearer token
    v
 FastAPI (Python 3.11, SQLAlchemy 2, Pydantic)
-   |-- spec scanner      deterministic OWASP API1–API10 rules
-   |-- dependency scan   OSV.dev advisories + curated fallback
-   |-- SAST engine       48 pattern rules, 200 files / 2 MB cap
+   |-- spec scanner      deterministic OWASP API1–API10 rules (26 checks)
+   |-- dependency scan   OSV.dev advisories + curated fallback, upgrade guidance
+   |-- SAST engine       48 pattern rules + Python AST taint-lite, 200 files / 2 MB cap
+   |-- AgentGuard        40-case prompt-injection probe (consent + SSRF guard)
    |-- risk engine       severity + CVSS-style score -> risk level
    `-- report/export     findings -> PDF or JSON
    |
@@ -174,9 +176,9 @@ a Docker build, and a post-deploy smoke test.
 | Evidence | Value |
 |---|---|
 | CI runs | 44374212731 on code commit `342b29b` and 44537481731 on docs commit `6d011fa` — both 8/8 green (backend tests, backend lint & type check, frontend test & build, CodeQL python, CodeQL javascript, secret scanning, Docker build, deployment smoke) |
-| Backend tests | 1,090 passed / 2 skipped in the last full local run (`docs/EVIDENCE-FINAL.md` §7); the CI `Backend tests` job is green |
-| Frontend tests | 35 passed / 35 (`npm test` in `frontend`) |
-| Scanner benchmark | 33 of 33 expected findings, 0 false positives (spec 22/22, SAST 4/4, deps 7/7), re-measured 2026-12-31 with `tests/benchmark/run_benchmark.py`; gate 0.90 overall and per class — see `docs/BENCHMARK.md` |
+| Backend tests | 1,166 passed / 2 skipped / 17 deselected in the full local run on 2026-12-31 (`docs/EVIDENCE-FINAL.md` §15); earlier record: 1,090 passed / 2 skipped (`§7`) |
+| Frontend tests | 35 passed / 35 (`npm test` in `frontend`, re-run 2026-12-31) and `npm run build` exit 0 |
+| Scanner benchmark | 42 of 42 expected findings, 0 false positives (spec 25/25, SAST 10/10, deps 7/7), re-measured 2026-12-31 with `tests/benchmark/run_benchmark.py`; gate 0.90 overall and per class — see `docs/BENCHMARK.md` |
 | Live API | `/api/v1/version` returned code commit `342b29b` at capture time; docs commit `6d011fa` was observed live afterwards (docs-only rebuild, same bundle) |
 | HTTP surface | 182 route decorators (`@router.get|post|put|patch|delete`) across the routers in `backend/app/api` |
 | Screenshots | 20 files in `docs/screenshots`: 5 demo-path captures from `342b29b`, 12 earlier page captures from `70c6fef`, 1 historical before-dark landing, 2 badge crops — listed in `docs/EVIDENCE-FINAL.md` §11 with pixel dimensions and colour counts |
@@ -192,8 +194,10 @@ a Docker build, and a post-deploy smoke test.
 - **No full-repository scanning** — archives are capped at 200 source files / 2 MB;
   past that a scan returns `partial: true` with scanned/skipped counts.
 - **No autofix** — findings include a fix instruction; nothing is patched.
-- **AgentGuard is not enabled** — the prompt-injection probe is documented but not
-  shipped or reachable in this build.
+- **AgentGuard is opt-in and scoped** — it sends 40 fixed test prompts to an
+  endpoint you confirm you own; private/local targets are blocked by default. It
+  is not one of the three static scanners. Live deploy verification of v1.4.0 is
+  pending a push.
 - The demo account is read-only; organisation/team and Beta routes exist in the app
   but are not part of this demo path.
 

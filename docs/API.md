@@ -678,7 +678,7 @@ ws.onerror = (error) => {
 ```json
 {
   "status": "healthy",
-  "version": "1.1.0",
+  "version": "1.4.0",
   "uptime": 3600,
   "services": {
     "database": "healthy",

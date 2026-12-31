@@ -22,6 +22,7 @@ const NewScan = lazy(() => import('./pages/NewScan'));
 const ExecutionDetails = lazy(() => import('./pages/ExecutionDetails'));
 const ReportCenter = lazy(() => import('./pages/ReportCenter'));
 const Coverage = lazy(() => import('./pages/Coverage'));
+const AgentGuard = lazy(() => import('./pages/AgentGuard'));
 const AuthorizedUse = lazy(() => import('./pages/AuthorizedUse'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const ScanLive = lazy(() => import('./pages/ScanLive'));
@@ -144,6 +145,7 @@ function App() {
                         <Route path="/scans/new" element={withSuspense(<NewScan />)} />
                         <Route path="/reports" element={withSuspense(<ReportCenter />)} />
                         <Route path="/coverage" element={withSuspense(<Coverage />)} />
+                        <Route path="/agent-guard" element={withSuspense(<AgentGuard />)} />
                         <Route path="/scan/:id" element={withSuspense(<ExecutionDetails />)} />
                         <Route path="/authorized-use" element={withSuspense(<AuthorizedUse />)} />
                         <Route path="/privacy" element={withSuspense(<Privacy />)} />

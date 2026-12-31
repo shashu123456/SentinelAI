@@ -8,6 +8,56 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet.
 
+## [1.4.0] — 2026-12-31
+
+### Added
+
+- Spec scanner depth: dedicated mass-assignment rule (SA-22, CWE-915) that
+  flags writable privileged properties and skips `readOnly: true`; state-changing
+  endpoint rate-limit review (SA-23, documented 429 responses only); auth depth
+  checks for operations that override global security with `security: []`
+  (SA-24), security requirements that reference undefined schemes (SA-25), and
+  overly broad OAuth scopes (SA-26). Check registry is now 26 entries.
+- Dependency findings now include `upgrade_to` and `upgrade_recommendation`
+  ("Upgrade requests 2.28.0 -> 2.31.0") in the API response and reports.
+- CVSS helper keeps every computed score inside its severity band (Critical
+  9.0-10.0, High 7.0-8.9, Medium 4.0-6.9, Low 0.1-3.9, Info 0.0).
+- `sentinelai-cli` wheel packaging (`tools/sentinel_cli/pyproject.toml`, entry
+  point `sentinel`, bundles the backend `app` package), composite GitHub Action
+  `.github/actions/sentinel-scan/action.yml` with SARIF upload example workflow,
+  and pre-commit documentation in `docs/CLI.md`.
+- Benchmark expanded: taint fixture pair and new rate-limit findings. Measured
+  2026-12-31: 42 of 42 expected findings (spec 25/25, SAST 10/10, deps 7/7),
+  0 false positives.
+
+## [1.3.0] — 2026-12-31
+
+### Added
+
+- Python AST taint-lite SAST analysis (`app/core/sast_engine/python_taint.py`):
+  intraprocedural source -> sink tracking for command injection (TAINT-PY-001),
+  SQL injection (TAINT-PY-002), SSRF (TAINT-PY-003), path traversal
+  (TAINT-PY-004), code execution (TAINT-PY-005) and template injection
+  (TAINT-PY-006). Sanitizers (`int`, `float`, `shlex.quote`, `html.escape`,
+  allow-list constant lookup) suppress findings; duplicate regex findings on the
+  same line and CWE are replaced by the higher-confidence AST finding.
+
+## [1.2.0] — 2026-12-31
+
+### Added
+
+- AgentGuard prompt-injection probe is now enabled. `app/core/agent_guard/`
+  ships the 40-case, 6-class corpus with a unique canary per case and a stable
+  corpus hash, deterministic verdicts (canary leaked -> fail, refusal -> pass,
+  otherwise indeterminate and excluded from the score), grade thresholds, and an
+  evidence hash over case ids, verdicts and response digests.
+- HTTP probe engine with consent gate, SSRF guard (blocks private, loopback,
+  link-local, metadata and non-global addresses; no credentials in URL; no
+  redirects; timeout; response size cap; blocked hop-by-hop headers).
+- API routes under `/api/agent-guard` (`GET /corpus`, batched `POST /probe` of up
+  to 8 cases for the serverless time budget, `POST /report`), CLI command
+  `sentinel agent-guard` / `sentinelai agent-guard`, and web page `/agent-guard`.
+
 ## [1.1.0] — 2026-12-31
 
 ### Added

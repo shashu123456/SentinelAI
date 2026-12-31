@@ -18,12 +18,13 @@ planning material.
 | [PROJECT-PREVIEW.md](PROJECT-PREVIEW.md) | Live links, demo path, verification record |
 | [PROJECT-DETAILS.md](PROJECT-DETAILS.md) | Full project reference |
 | [PROJECT-STATUS-REPORT.md](PROJECT-STATUS-REPORT.md) | Done vs remaining playbook work |
+| [AGENT-GUARD.md](AGENT-GUARD.md) | AgentGuard prompt-injection probe: corpus, verdicts, safety controls |
 | [ROADMAP.md](ROADMAP.md) | Planned work |
 | [../CHANGELOG.md](../CHANGELOG.md) | Release history |
 
 ## Reference
 
-- `AGENT-GUARD.md` — AgentGuard design. Not enabled in the current build.
+- `AGENT-GUARD.md` — AgentGuard probe (now listed under Canonical).
 - `EVIDENCE-FINAL.md` — verification evidence for the shipped build.
 - `PERF.md` — opt-in latency benchmarks.
 - `CLI.md`, `API.md`, `developer-guide.md`, `user-guide.md`, `faq-troubleshooting.md`
@@ -31,8 +32,9 @@ planning material.
 
 ## Planning and audits
 
-Older strategy, audit, and design documents live in `docs/` and are not
+Older strategy, audit, and design documents moved to `docs/archive/` and are not
 required reading: `PRODUCT-STRATEGY.md`, `DESIGN-SYSTEM.md`,
-`ENGINEERING-SPECIFICATION.md`, `SECURITY-AUDIT-REPORT.md`,
-`SECURITY-REVIEW.md`, `VERSION-1.0-REPORT.md`, `RELEASE-*`,
-`CV-SENTINELAI-ALIGNMENT.md`, and the `ADR-*` files.
+`ENGINEERING-SPECIFICATION.md`, the `*-AUDIT-REPORT.md` files, `SECURITY-REVIEW.md`,
+`TECHNICAL-DEBT-REPORT.md`, `SYSTEM-DESIGN-REVIEW.md`, `SAAS-ARCHITECTURE.md`,
+`PHASE-10.md`, `VERSION-1.0-REPORT.md`, `RELEASE-NOTES-v1.0.md`, and
+`CV-SENTINELAI-ALIGNMENT.md`. See `archive/README.md` for the list.

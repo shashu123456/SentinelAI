@@ -60,8 +60,11 @@ def compute_cvss_score(
     if has_exploit:
         score = min(10.0, score * 1.15)
 
-    # Clamp to valid range
+    # Clamp to valid range, then keep the score inside the severity's band so a
+    # finding's severity and CVSS score never disagree:
+    #   Critical 9.0-10.0, High 7.0-8.9, Medium 4.0-6.9, Low 0.1-3.9, Info 0.0
     score = max(0.0, min(10.0, round(score, 1)))
+    score = min(high, max(low, score))
 
     # Build simplified vector string
     vector = _build_vector_string(severity, owasp_category, confidence, has_exploit)

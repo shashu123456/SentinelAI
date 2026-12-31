@@ -80,6 +80,13 @@ class DepFinding:
     url: str = ""
     confidence: float = 1.0
 
+    @property
+    def upgrade_recommendation(self) -> str:
+        """Plain upgrade instruction for reports and the UI."""
+        if self.fixed_in:
+            return f"Upgrade {self.package} {self.installed_version} -> {self.fixed_in}"
+        return f"Upgrade {self.package} {self.installed_version} to a fixed release"
+
     def to_dict(self) -> dict:
         return {
             "package": self.package,
@@ -90,6 +97,8 @@ class DepFinding:
             "cwe_id": self.cwe_id,
             "description": self.description,
             "fixed_in": self.fixed_in,
+            "upgrade_to": self.fixed_in,
+            "upgrade_recommendation": self.upgrade_recommendation,
             "ecosystem": self.ecosystem,
             "file_path": self.file_path,
             "url": self.url,

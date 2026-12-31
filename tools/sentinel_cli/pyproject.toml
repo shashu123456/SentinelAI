@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sentinelai-cli"
+version = "1.4.0"
+description = "SentinelAI developer CLI: scan OpenAPI specs, dependencies and source code locally or against a SentinelAI API"
+readme = { text = "Run `sentinel --help`. Local scans need no server or network.", content-type = "text/plain" }
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "click>=8.1.7,<9.0.0",
+    "requests>=2.32.3,<3.0.0",
+    "PyYAML>=6.0.2,<7.0.0",
+    "SQLAlchemy>=2.0.36,<3.0.0",
+    "pydantic[email]>=2.11.0,<3.0.0",
+    "pydantic-settings>=2.7.0,<3.0.0",
+    "fastapi>=0.115.6,<0.140.0",
+    "python-jose[cryptography]>=3.3.0,<4.0.0",
+    "passlib[bcrypt]>=1.7.4,<2.0.0",
+    "bcrypt>=4.0.1,<5.0.0",
+    "slowapi>=0.1.9,<1.0.0",
+    "python-multipart>=0.0.19,<1.0.0",
+    "httpx>=0.27.0,<1.0.0",
+    "reportlab>=4.2.5,<6.0.0",
+    "alembic>=1.13.1,<2.0.0",
+    "packaging>=21.0,<28.0.0",
+]
+
+[project.scripts]
+sentinel = "sentinel_cli.main:main"
+
+# The wheel bundles the backend engines as the top-level `app` package so that
+# `sentinel scan` and `sentinel agent-guard` work after `pip install`.
+[tool.setuptools]
+packages = [
+    "sentinel_cli",
+    "app",
+    "app.api",
+    "app.api.routes",
+    "app.api.v1",
+    "app.api.v1.routers",
+    "app.core",
+    "app.core.agent_guard",
+    "app.core.ai_engine",
+    "app.core.ai_platform",
+    "app.core.copilot",
+    "app.core.dep_scanner",
+    "app.core.plugins",
+    "app.core.risk_engine",
+    "app.core.sast_engine",
+    "app.core.security_engine",
+    "app.database",
+    "app.models",
+    "app.reports",
+    "app.repositories",
+    "app.schemas",
+    "app.services",
+    "app.services.saas",
+    "app.utils",
+]
+
+[tool.setuptools.package-dir]
+sentinel_cli = "."
+app = "../../backend/app"
+
+[tool.setuptools.package-data]
+app = ["**/*.json", "**/*.yaml", "**/*.yml", "**/*.html"]

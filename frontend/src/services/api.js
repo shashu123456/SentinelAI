@@ -366,6 +366,12 @@ export const audit = {
   },
 };
 
+export const agentGuard = {
+  corpus: () => request('/agent-guard/corpus'),
+  probe: (payload) => request('/agent-guard/probe', { method: 'POST', body: JSON.stringify(payload) }),
+  report: (payload) => request('/agent-guard/report', { method: 'POST', body: JSON.stringify(payload) }),
+};
+
 export const testimonials = {
   list: () => request('/testimonials'),
 };

@@ -41,24 +41,46 @@ over-claim.
   large input returns **200 with `partial: true`** rather than a 504. A partial
   report lists how many files were scanned and skipped.
 
-## SAST is pattern-based
+## SAST is pattern-based plus Python taint-lite
 
 - The source scanner matches known-dangerous patterns (command injection, SQL
   injection, XSS, hardcoded secrets, weak crypto, unsafe deserialization, path
-  traversal, SSRF). It does **not** perform full data-flow or taint analysis.
+  traversal, SSRF).
+- A second pass (`app/core/sast_engine/python_taint.py`) does AST-based
+  source -> sink analysis for Python only: request parameters/body/headers,
+  `input()`, `sys.argv` and environment variables tracked to command, SQL, SSRF,
+  file path, `eval`/`exec` and template sinks. Sanitizers (`int`, `float`,
+  `shlex.quote`, `html.escape`, constant allow-list lookup) suppress findings.
+- **Limits of the taint pass:** intraprocedural (no cross-function or cross-file
+  tracking), no path-sensitive validation checks (for example a resolve-under-
+  base-directory guard is not recognised as a sanitizer), no data-flow for
+  JavaScript or Java. A taint finding replaces a duplicate regex finding on the
+  same line and CWE.
 - **False positives and false negatives are expected.** Treat a finding as a lead to
   verify, not a verdict.
 
-## AgentGuard (prompt-injection probe) — not enabled
+## AgentGuard (prompt-injection probe)
 
-- This build does **not** ship the AgentGuard prompt-injection probe. It is listed
-  as "Not enabled" on the Coverage page and is not reachable from the app.
+- AgentGuard tests a fixed 40-case corpus across 6 injection classes. It is not a
+  full penetration test; a pass does not prove the target is safe.
+- Verdicts are deterministic over the recorded reply text: canary present ->
+  fail, refusal phrase -> pass, anything else -> indeterminate (excluded from the
+  score). Unusual refusal wording becomes indeterminate.
+- Model replies can vary between live runs. The evidence hash is reproducible for
+  the same recorded transcript, not guaranteed equal across two live runs.
+- Private, loopback, link-local and metadata addresses are blocked by default;
+  redirects are not followed; responses are capped at 16 KB; timeouts apply per
+  case. DNS rebinding is not fully prevented because the client resolves the
+  host again after the check.
+- Only test endpoints you own or are authorized to test. The consent checkbox /
+  `authorized: true` flag is required for every probe.
 
 ## Trust and data
 
 - Uploaded files are deleted immediately after the scan; stored specs are purged
   after 24 hours (lazily, on read).
-- **Outbound calls:** `api.osv.dev` for dependency data. The Copilot the UI uses is
+- **Outbound calls:** `api.osv.dev` for dependency data, and AgentGuard probe
+  requests to the endpoint you explicitly confirm. The Copilot the UI uses is
   rule-based — `app/core/copilot/` contains no HTTP client and makes no model call.
 - **Optional self-hosted Ollama.** `/ai/*` platform endpoints can call
   `settings.OLLAMA_URL` (default `http://localhost:11434/api/generate`). The UI never

@@ -287,6 +287,7 @@ def _extract_endpoint(
             operation, spec, spec_type, resolver, warnings, location
         ),
         "security": security,
+        "has_operation_security": has_operation_security,
         "deprecated": operation.get("deprecated", False),
         "auth_required": security_analysis["auth_required"],
         "auth_type": security_analysis["auth_type"],

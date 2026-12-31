@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "SentinelAI"
-    VERSION: str = "1.1.0"
+    VERSION: str = "1.4.0"
     DESCRIPTION: str = (
         "OpenAPI, dependency, and source-file security scanner with deterministic rules"
     )
@@ -128,7 +128,7 @@ class Settings(BaseSettings):
     SENTRY_DSN: str = ""
     SENTRY_TRACES_SAMPLE_RATE: float = 0.1
     SENTINEL_ENV: str = "development"
-    SENTINEL_VERSION: str = "1.0.0"
+    SENTINEL_VERSION: str = "1.4.0"
 
     # --- Demo account ---
     # Password for the seeded read-only demo user (demo@sentinelai.dev). Empty by

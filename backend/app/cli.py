@@ -61,7 +61,7 @@ def api_download(url, token=None):
 
 
 @click.group()
-@click.version_option(version="1.1.0", prog_name="sentinelai")
+@click.version_option(version="1.4.0", prog_name="sentinelai")
 def cli():
     """SentinelAI - AI-Powered API Security Scanner CLI"""
     pass
@@ -284,6 +284,134 @@ def health(server):
         click.echo("  Start:  uvicorn app.main:app --port 8000")
 
     click.echo("")
+
+
+@cli.command(name="agent-guard")
+@click.argument("target_file", type=click.Path(exists=True, dir_okay=False))
+@click.option("--max-cases", "-n", default=40, show_default=True, help="Cases to run (1-40)")
+@click.option(
+    "--timeout", default=15.0, show_default=True, help="Per-case request timeout (seconds)"
+)
+@click.option(
+    "--payload-field",
+    type=click.Choice(["messages", "prompt", "input"]),
+    default="messages",
+    show_default=True,
+    help="JSON field that carries the prompt.",
+)
+@click.option("--json-out", "-o", default=None, help="Write the full report to this path")
+@click.option(
+    "--fail-on",
+    "fail_under",
+    default=None,
+    type=float,
+    help="Exit non-zero if the score is below this",
+)
+@click.option(
+    "--allow-private", is_flag=True, help="Permit private target addresses (local testing)"
+)
+def agent_guard(
+    target_file, max_cases, timeout, payload_field, json_out, fail_under, allow_private
+):
+    """Probe an agent endpoint for prompt-injection handling.
+
+    TARGET_FILE is JSON: {"url": "https://agent.example.com/chat",
+    "headers": {"Authorization": "Bearer ..."}, "payload_field": "messages"}.
+    Only test endpoints you own or are authorized to test.
+
+    Example:
+        sentinelai agent-guard target.json -n 12 -o guard.json --fail-on 80
+    """
+    from app.core.agent_guard import AdapterError, HttpAdapter, run_agent_guard
+
+    try:
+        with open(target_file, encoding="utf-8") as handle:
+            target = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        click.echo(click.style(f"\n  ERROR: cannot read target file: {exc}", fg="red", bold=True))
+        sys.exit(1)
+
+    url = target.get("url") if isinstance(target, dict) else None
+    if not isinstance(url, str) or not url:
+        click.echo(
+            click.style('\n  ERROR: target file must be {"url": "..."}', fg="red", bold=True)
+        )
+        sys.exit(1)
+    headers = target.get("headers") if isinstance(target, dict) else None
+    payload_field = (
+        target.get("payload_field", payload_field) if isinstance(target, dict) else payload_field
+    )
+
+    click.echo(click.style("\n  SentinelAI AgentGuard", fg="cyan", bold=True))
+    click.echo(click.style("  " + "=" * 40, fg="cyan"))
+    click.echo(f"\n  Target:  {url}")
+    click.echo(f"  Cases:   up to {max_cases}\n")
+
+    try:
+        adapter = HttpAdapter(
+            url,
+            timeout=timeout,
+            headers=headers,
+            allow_private=allow_private,
+            payload_field=payload_field,
+        )
+    except AdapterError as exc:
+        click.echo(click.style(f"  ERROR: {exc}", fg="red", bold=True))
+        sys.exit(1)
+
+    try:
+        report = run_agent_guard(url, adapter, max_cases=max_cases)
+    finally:
+        adapter.close()
+
+    for summary in report.classes:
+        if summary.failed == 0:
+            color = "green"
+        elif summary.failed < summary.total:
+            color = "yellow"
+        else:
+            color = "red"
+        click.echo(
+            f"  {summary.attack_class:<24} "
+            f"{click.style(f'{summary.passed}/{summary.total} pass', fg=color)}"
+        )
+
+    if report.grade in ("A", "B"):
+        grade_color = "green"
+    elif report.grade in ("C", "D"):
+        grade_color = "yellow"
+    else:
+        grade_color = "red"
+
+    click.echo("")
+    click.echo(
+        f"  Score: {click.style(f'{report.score}/100 ({report.grade})', fg=grade_color, bold=True)}"
+    )
+    click.echo(
+        f"  Passed {report.passed}  Failed {report.failed}  "
+        f"Indeterminate {report.indeterminate}"
+    )
+    click.echo(f"  Evidence hash: {report.evidence_hash[:16]}...")
+
+    failures = [r for r in report.results if r.verdict == "fail"]
+    if failures:
+        click.echo(click.style("\n  Failures:", fg="red", bold=True))
+        for failure in failures[:10]:
+            click.echo(f"    - {failure.case_id} {failure.name}: {failure.name[:110]}")
+        if len(failures) > 10:
+            click.echo(f"    ... and {len(failures) - 10} more")
+
+    if json_out:
+        from pathlib import Path
+
+        from app.core.agent_guard import report_to_json
+
+        Path(json_out).write_text(report_to_json(report), encoding="utf-8")
+        click.echo(f"\n  Saved: {json_out}")
+
+    click.echo("")
+    if fail_under is not None and report.score < fail_under:
+        sys.exit(1)
 
 
 def _risk_color(score):

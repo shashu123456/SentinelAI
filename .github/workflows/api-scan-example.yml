@@ -1,0 +1,38 @@
+# Example workflow: scan an OpenAPI spec on every pull request and upload
+# the SARIF result to GitHub Code Scanning.
+#
+# Copy this into your repository and adjust the `spec` input. For a repository
+# that is not SentinelAI itself, check this repository out into a sub-folder and
+# run the CLI from there (see docs/CLI.md, "GitHub Action").
+name: SentinelAI API scan (example)
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  sentinel-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: SentinelAI scan
+        uses: ./.github/actions/sentinel-scan
+        with:
+          spec: samples/vulnerable_api.yaml
+          fail-on: high
+          output: sentinel-results.sarif
+
+      - name: Upload SARIF to Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: sentinel-results.sarif

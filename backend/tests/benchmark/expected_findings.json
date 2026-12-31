@@ -5,7 +5,8 @@
     "unprotected financial transaction flow",
     "weak authentication scheme (http basic)",
     "api key in query string",
-    "no global security requirements"
+    "no global security requirements",
+    "state-changing endpoint missing rate limiting"
   ],
   "spec/bola-bfla.json": [
     "potential object level authorization bypass",
@@ -13,7 +14,8 @@
   ],
   "spec/mass-assignment.json": [
     "exposed sensitive property: 'role'",
-    "exposed sensitive property: 'is_admin'"
+    "exposed sensitive property: 'is_admin'",
+    "state-changing endpoint missing rate limiting"
   ],
   "spec/ssrf-redirect.json": [
     "potential ssrf via url parameter",
@@ -34,13 +36,22 @@
   "spec/resource-limits.json": [
     "no pagination / rate limiting detected",
     "authentication endpoint missing rate limiting",
-    "unbounded request body fields"
+    "unbounded request body fields",
+    "state-changing endpoint missing rate limiting"
   ],
   "sast": [
     "vulnerable.py:SAST-PY-010",
     "vulnerable.py:SAST-PY-011",
     "vulnerable.py:SAST-PY-030",
     "vulnerable.py:SAST-PY-040"
+  ],
+  "sast-taint": [
+    "tainted.py:TAINT-PY-001",
+    "tainted.py:TAINT-PY-002",
+    "tainted.py:TAINT-PY-003",
+    "tainted.py:TAINT-PY-004",
+    "tainted.py:TAINT-PY-005",
+    "tainted.py:TAINT-PY-006"
   ],
   "deps": [
     "CVE-2024-24680",
