@@ -61,7 +61,7 @@ def api_download(url, token=None):
 
 
 @click.group()
-@click.version_option(version="1.0.0", prog_name="sentinelai")
+@click.version_option(version="1.1.0", prog_name="sentinelai")
 def cli():
     """SentinelAI - AI-Powered API Security Scanner CLI"""
     pass

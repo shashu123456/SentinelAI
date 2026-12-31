@@ -4,6 +4,8 @@
     "title": "Clean API",
     "version": "1.0.0"
   },
+  "servers": [{ "url": "https://api.example.com" }],
+  "security": [{ "bearerAuth": [] }],
   "paths": {
     "/health": {
       "get": {
@@ -12,15 +14,29 @@
         "responses": { "200": { "description": "OK" } }
       }
     },
-    "/api/v1/users": {
+    "/items": {
       "get": {
-        "operationId": "listUsers",
-        "summary": "List users",
+        "operationId": "listItems",
+        "summary": "List items with pagination",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "maximum": 100 }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": { "type": "integer", "maximum": 10000 }
+          }
+        ],
         "responses": { "200": { "description": "OK" } }
       }
     }
   },
   "components": {
-    "schemas": {}
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer" }
+    }
   }
 }

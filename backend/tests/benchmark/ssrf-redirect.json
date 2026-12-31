@@ -1,0 +1,54 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SSRF and Redirect API",
+    "version": "1.0.0"
+  },
+  "servers": [{ "url": "https://api.example.com" }],
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/fetch": {
+      "get": {
+        "operationId": "fetchUrl",
+        "summary": "Fetch a caller-supplied URL",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "schema": { "type": "string", "maxLength": 2048 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "maximum": 50 }
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/go": {
+      "get": {
+        "operationId": "redirectUser",
+        "summary": "Redirect after action",
+        "parameters": [
+          {
+            "name": "next",
+            "in": "query",
+            "schema": { "type": "string", "maxLength": 512 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "maximum": 50 }
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer" }
+    }
+  }
+}

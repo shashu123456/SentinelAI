@@ -1,0 +1,27 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Insecure Admin API",
+    "version": "1.0.0"
+  },
+  "servers": [{ "url": "http://api.example.com" }],
+  "paths": {
+    "/admin/users": {
+      "get": {
+        "operationId": "adminUsers",
+        "summary": "Admin user listing without authentication",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "maximum": 50 }
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {}
+  }
+}

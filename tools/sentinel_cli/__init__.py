@@ -9,4 +9,4 @@ The CLI has two independent modes:
   using a bearer token stored in ``~/.sentinelai/config.json``.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

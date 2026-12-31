@@ -176,6 +176,7 @@ a Docker build, and a post-deploy smoke test.
 | CI runs | 44374212731 on code commit `342b29b` and 44537481731 on docs commit `6d011fa` — both 8/8 green (backend tests, backend lint & type check, frontend test & build, CodeQL python, CodeQL javascript, secret scanning, Docker build, deployment smoke) |
 | Backend tests | 1,090 passed / 2 skipped in the last full local run (`docs/EVIDENCE-FINAL.md` §7); the CI `Backend tests` job is green |
 | Frontend tests | 35 passed / 35 (`npm test` in `frontend`) |
+| Scanner benchmark | 33 of 33 expected findings, 0 false positives (spec 22/22, SAST 4/4, deps 7/7), re-measured 2026-12-31 with `tests/benchmark/run_benchmark.py`; gate 0.90 overall and per class — see `docs/BENCHMARK.md` |
 | Live API | `/api/v1/version` returned code commit `342b29b` at capture time; docs commit `6d011fa` was observed live afterwards (docs-only rebuild, same bundle) |
 | HTTP surface | 182 route decorators (`@router.get|post|put|patch|delete`) across the routers in `backend/app/api` |
 | Screenshots | 20 files in `docs/screenshots`: 5 demo-path captures from `342b29b`, 12 earlier page captures from `70c6fef`, 1 historical before-dark landing, 2 badge crops — listed in `docs/EVIDENCE-FINAL.md` §11 with pixel dimensions and colour counts |

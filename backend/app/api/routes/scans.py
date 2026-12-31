@@ -198,13 +198,12 @@ async def upload_and_scan(
         cache.invalidate_prefix(f"org_dashboard:{organization_id}")
         cache.invalidate_prefix(f"org_analytics:{organization_id}")
 
-    counts = dict(
-        db.execute(
-            select(Finding.source, func.count(Finding.id))
-            .where(Finding.scan_id == scan.id)
-            .group_by(Finding.source)
-        ).all()
-    )
+    counts_rows = db.execute(
+        select(Finding.source, func.count(Finding.id))
+        .where(Finding.scan_id == scan.id)
+        .group_by(Finding.source)
+    ).all()
+    counts: dict[str, int] = {str(row[0]): int(row[1]) for row in counts_rows}
     response = UnifiedScanResponse.model_validate(scan)
     response.kind = scan.kind
     response.partial = partial
@@ -222,7 +221,7 @@ async def upload_and_scan(
             response.partial_note = (
                 "The per-scan file cap truncated this scan; split the archive to " "cover the rest."
             )
-    response.counts_by_source = {str(k): int(v) for k, v in counts.items()}
+    response.counts_by_source = counts
     return response
 
 

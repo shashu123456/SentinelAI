@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "SentinelAI"
-    VERSION: str = "1.0.0"
+    VERSION: str = "1.1.0"
     DESCRIPTION: str = (
         "OpenAPI, dependency, and source-file security scanner with deterministic rules"
     )

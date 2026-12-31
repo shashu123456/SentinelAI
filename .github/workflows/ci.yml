@@ -59,6 +59,23 @@ jobs:
           name: backend-coverage
           path: backend/coverage.xml
 
+  # ── Scanner Benchmark (offline, no network) ─────────────────────
+  benchmark:
+    name: Scanner benchmark
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python tests/benchmark/run_benchmark.py
+
   # ── Frontend: Tests + Build ─────────────────────────────────────
   frontend-build:
     name: Frontend test & build

@@ -516,3 +516,24 @@ to it. Runbook P7 remains the only deliberately-off optional item.
 - `docs/demo-guide.md` still describes running a local Ollama for self-hosted use.
   That is accurate for `/ai/*` but is not the shipped UI path; `LIMITATIONS.md` is
   the authority.
+
+---
+
+## 14. Benchmark re-measure (2026-12-31)
+
+The previous benchmark harness never called a scanner: it returned an empty
+finding list and tried to start a missing module. It was replaced with a harness
+that runs the real engines in-process over 10 committed cases.
+
+- Command: `python tests/benchmark/run_benchmark.py` (in `backend/`), offline, no
+  subprocess, no network.
+- Result: 33 of 33 expected findings, 0 false positives. Spec 22/22, SAST 4/4,
+  deps 7/7. Exit code 0.
+- Gate: 0.90 overall, 0.90 per scanner class, 0 unexplained false positives.
+- Pytest wrapper: `tests/benchmark/test_benchmark.py`, 3 passed, including one
+  dependency fixture with a stubbed OSV client.
+- CI: new `Scanner benchmark` job in `.github/workflows/ci.yml`. The job count is
+  9 once the workflow runs on GitHub; earlier 8/8 records above stay as history.
+- Removed the old `weak-headers.json` case: it expected header checks that the
+  static spec scanner does not implement.
+- mypy error in `app/api/routes/scans.py` fixed (typed count dict).

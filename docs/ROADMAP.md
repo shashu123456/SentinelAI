@@ -1,5 +1,9 @@
 # SentinelAI — Product Roadmap
 
+> Status 2026-12-31: v1.1.0 adds a real benchmark harness (33/33 findings, 0 FP).
+> AgentGuard is still not enabled; see `docs/PROJECT-STATUS-REPORT.md` for the
+> done vs remaining list.
+
 ## Completed Features (Phases 1-13)
 
 ### ✅ Phase 1-2: Foundation
@@ -8,7 +12,7 @@
 - [x] Risk scoring engine with floor rules
 - [x] SAST engine (40+ rules, Python/JS/Java)
 - [x] Dependency scanner (CVE database, 70+ entries)
-- [x] AI Security Copilot with Ollama integration
+- [x] Rule-based Security Copilot (optional self-hosted Ollama only on unused `/ai/*` endpoints)
 - [x] PDF and JSON report generation
 - [x] WebSocket real-time scan progress
 - [x] JWT authentication with refresh tokens

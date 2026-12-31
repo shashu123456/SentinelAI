@@ -6,6 +6,30 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [1.1.0] — 2026-12-31
+
+### Added
+
+- Real scanner benchmark harness (`backend/tests/benchmark/run_benchmark.py`).
+  It calls the three real engines in-process over 10 committed cases: 8 OpenAPI
+  specs, a SAST fixture pair (vulnerable + safe Python), and a dependency
+  manifest scanned against the curated offline database. Measured result on
+  2026-12-31: 33 of 33 expected findings (spec 22/22, SAST 4/4, deps 7/7),
+  0 false positives. The gate is 0.90 overall and per scanner class. A new CI
+  job (`Scanner benchmark`) and `tests/benchmark/test_benchmark.py` enforce it,
+  and a stubbed OSV client keeps the live-OSV merge path tested offline.
+- Version 1.1.0 across the backend config, `pyproject.toml`, the CLI, the
+  frontend package, and the Docker files.
+
+### Fixed
+
+- mypy error in `backend/app/api/routes/scans.py`: the per-source finding count
+  is now typed (`dict[str, int]`) instead of inferred from a SQLAlchemy row.
+
+### Earlier unreleased changes
+
 ### Added
 
 - One upload box, three scanners. `POST /api/scans/upload` now takes a `kind`

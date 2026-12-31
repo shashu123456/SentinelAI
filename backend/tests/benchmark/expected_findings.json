@@ -1,5 +1,54 @@
 {
-  "clean.json": [],
-  "weak-headers.json": ["header_missing_x_content_type_options", "header_missing_x_frame_options"],
-  "auth-gaps.json": ["missing_bearer_token", "insecure_auth_scheme"]
+  "spec/clean.json": [],
+  "spec/auth-gaps.json": [
+    "broken authentication",
+    "unprotected financial transaction flow",
+    "weak authentication scheme (http basic)",
+    "api key in query string",
+    "no global security requirements"
+  ],
+  "spec/bola-bfla.json": [
+    "potential object level authorization bypass",
+    "verify role-based access"
+  ],
+  "spec/mass-assignment.json": [
+    "exposed sensitive property: 'role'",
+    "exposed sensitive property: 'is_admin'"
+  ],
+  "spec/ssrf-redirect.json": [
+    "potential ssrf via url parameter",
+    "unvalidated redirect/callback url"
+  ],
+  "spec/insecure-admin.json": [
+    "broken authentication",
+    "admin endpoint without authorization",
+    "no security schemes defined",
+    "no global security requirements",
+    "insecure transport (http)"
+  ],
+  "spec/deprecated-versions.json": [
+    "deprecated endpoint still exposed",
+    "multiple api versions exposed",
+    "deprecated endpoints in specification"
+  ],
+  "spec/resource-limits.json": [
+    "no pagination / rate limiting detected",
+    "authentication endpoint missing rate limiting",
+    "unbounded request body fields"
+  ],
+  "sast": [
+    "vulnerable.py:SAST-PY-010",
+    "vulnerable.py:SAST-PY-011",
+    "vulnerable.py:SAST-PY-030",
+    "vulnerable.py:SAST-PY-040"
+  ],
+  "deps": [
+    "CVE-2024-24680",
+    "CVE-2024-27351",
+    "CVE-2023-30861",
+    "CVE-2023-32681",
+    "CVE-2024-35195",
+    "CVE-2023-49083",
+    "CVE-2024-26130"
+  ]
 }

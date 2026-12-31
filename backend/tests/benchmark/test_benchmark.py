@@ -1,46 +1,106 @@
-"""Pytest: assert scanner can validate committed OpenAPI specs."""
+"""Pytest gate for the real scanner benchmark.
 
-import json
+Runs the same harness as ``run_benchmark.py`` and asserts the documented
+thresholds, so a regression in any engine fails the normal test suite too.
+"""
+
+from __future__ import annotations
+
+import sys
 from pathlib import Path
 
-SPECS_DIR = Path(__file__).parent
-EXPECTED_FINDINGS = SPECS_DIR / "expected_findings.json"
+TEST_DIR = Path(__file__).resolve().parent
+if str(TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(TEST_DIR))
+
+from run_benchmark import GATE, load_cases, load_expected, run_benchmark  # noqa: E402
 
 
-def load_expected():
-    if EXPECTED_FINDINGS.exists():
-        with open(EXPECTED_FINDINGS) as f:
-            return json.load(f)
-    return {}
+def test_benchmark_cases_are_complete():
+    """Every case has an expectation entry and every kind is represented."""
+    cases = load_cases()
+    expected = load_expected()
+    kinds = {case.kind for case in cases}
+    assert kinds == {"spec", "sast", "deps"}
+    assert len(cases) >= 10
+    for case in cases:
+        assert case.name in expected, f"missing expectation for {case.name}"
 
 
-def run_scan(spec_path: Path) -> list:
-    """Run basic validation on a spec and return found checks."""
-    with open(spec_path) as f:
-        spec = json.load(f)
-    # A minimally valid OpenAPI spec must have openapi, info, and paths
-    required = ("openapi", "info", "paths")
-    found = [k for k in required if k in spec]
-    return found
-
-
-def test_detection_rate():
-    """Assert scanner can validate all committed OpenAPI specs."""
-    # Exclude metadata files
-    specs = [s for s in sorted(SPECS_DIR.glob("*.json")) if s.name != "expected_findings.json"]
-
-    total_expected = 0
-    total_found = 0
-
-    for spec in specs:
-        found = run_scan(spec)
-        # A spec is "valid" if it has the required openapi/info/paths keys
-        valid = len(found) > 0  # spec has the big 3 required keys
-        total_expected += 1
-        total_found += 1 if valid else 0
-
-    overall_rate = total_found / total_expected if total_expected > 0 else 1.0
-    assert overall_rate >= 0.80, (
-        f"Validation rate {overall_rate:.2%} < 0.80. "
-        f"{total_found} of {total_expected} specs validated across {len(specs)} specs."
+def test_benchmark_gate():
+    """Overall and per-kind detection >= GATE with zero false positives."""
+    summary = run_benchmark()
+    overall = summary["overall"]
+    assert overall["detection_rate"] >= GATE, (
+        f"overall detection {overall['detection_rate']:.2%} < {GATE:.0%}: "
+        f"{overall['found']}/{overall['expected']} expected findings found"
     )
+    for kind, stats in summary["by_kind"].items():
+        assert (
+            stats["detection_rate"] >= GATE
+        ), f"{kind} detection {stats['detection_rate']:.2%} < {GATE:.0%}"
+        assert (
+            stats["false_positives"] == 0
+        ), f"{kind} has {stats['false_positives']} unexplained false positive(s)"
+
+
+def test_dep_benchmark_matches_offline_baseline_with_mocked_osv(tmp_path):
+    """The dependency case works with a mocked OSV client and no network."""
+    from app.core.dep_scanner.scanner import run_dep_scan
+
+    manifest = tmp_path / "requirements.txt"
+    manifest.write_text("urllib3==2.0.5\n", encoding="utf-8")
+
+    class _Response:
+        def __init__(self, payload: dict, status_code: int = 200) -> None:
+            self._payload = payload
+            self.status_code = status_code
+
+        def json(self) -> dict:
+            return self._payload
+
+        def raise_for_status(self) -> None:
+            if self.status_code >= 400:
+                raise RuntimeError("HTTP error")
+
+    class _StubOsv:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def post(self, url: str, json: dict | None = None, timeout: float = 10.0):
+            self.calls += 1
+            results = []
+            for query in (json or {}).get("queries", []):
+                if query.get("package", {}).get("name") == "urllib3":
+                    results.append({"vulns": [{"id": "GHSA-stub-0001", "modified": "2026-01-01"}]})
+                else:
+                    results.append({})
+            return _Response({"results": results})
+
+        def get(self, url: str, timeout: float = 10.0, headers: dict | None = None):
+            return _Response(
+                {
+                    "id": "GHSA-stub-0001",
+                    "aliases": ["CVE-2099-0001"],
+                    "summary": "Stubbed OSV advisory",
+                    "database_specific": {"severity": "HIGH", "cwe_ids": ["CWE-200"]},
+                    "affected": [
+                        {
+                            "package": {"name": "urllib3", "ecosystem": "PyPI"},
+                            "ranges": [
+                                {
+                                    "type": "ECOSYSTEM",
+                                    "events": [{"introduced": "0"}, {"fixed": "2.1.0"}],
+                                }
+                            ],
+                        }
+                    ],
+                }
+            )
+
+    stub = _StubOsv()
+    result = run_dep_scan(str(manifest), osv_client=stub, use_osv=True)
+    cve_ids = {finding.cve_id for finding in result.findings}
+    assert stub.calls >= 1
+    assert "CVE-2099-0001" in cve_ids
+    assert "CVE-2024-37891" in cve_ids

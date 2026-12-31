@@ -98,6 +98,11 @@ graph TD
 - **Trust gate** — scanning requires accepting the authorized-use terms: only scan
   material you own or have written permission to test.
 
+Benchmark: the scanner benchmark passes with 33 of 33 expected findings (8
+OpenAPI specs, 1 SAST fixture pair, 1 dependency manifest), 0 false positives,
+re-measured 2026-12-31. The gate is 0.90 overall and per class. Details:
+[docs/BENCHMARK.md](docs/BENCHMARK.md).
+
 Deploy: see [docs/DEPLOYMENT-GUIDE.md](docs/DEPLOYMENT-GUIDE.md)  
 Verification record for the current build: [docs/EVIDENCE-FINAL.md](docs/EVIDENCE-FINAL.md)
 

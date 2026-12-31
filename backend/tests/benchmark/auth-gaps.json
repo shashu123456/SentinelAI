@@ -4,21 +4,35 @@
     "title": "Auth Gaps API",
     "version": "1.0.0"
   },
+  "servers": [{ "url": "https://api.example.com" }],
   "paths": {
-    "/protected": {
-      "get": {
-        "operationId": "getProtected",
-        "summary": "Protected endpoint",
-        "responses": { "200": { "description": "OK" } }
+    "/orders": {
+      "post": {
+        "operationId": "createOrder",
+        "summary": "Create an order without authentication",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": { "type": "string", "maxLength": 64 },
+                  "qty": { "type": "integer", "maximum": 100 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created" } }
       }
     }
   },
   "components": {
     "securitySchemes": {
-      "bearerAuth": {
-        "type": "http",
-        "scheme": "bearer"
-      }
+      "basicAuth": { "type": "http", "scheme": "basic" },
+      "queryKey": { "type": "apiKey", "in": "query", "name": "api_key" }
     }
   }
 }
