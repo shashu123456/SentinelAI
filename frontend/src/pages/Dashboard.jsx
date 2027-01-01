@@ -223,7 +223,7 @@ export default function Dashboard() {
               </div>
               <ChevronRight size={14} className="dash-action-arrow" />
             </Link>
-            <Link to="/copilot" className="dash-action-card">
+            <Link to="/beta/copilot" className="dash-action-card">
               <div className="dash-action-icon green"><Target size={20} /></div>
               <div className="dash-action-text">
                 <span className="dash-action-name">AI Analyst</span>
@@ -272,7 +272,7 @@ export default function Dashboard() {
                   </div>
                   <Package size={14} className="dash-onboard-arrow" />
                 </Link>
-                <Link to="/copilot" className="dash-onboard-step">
+                <Link to="/beta/copilot" className="dash-onboard-step">
                   <div className="dash-onboard-num">4</div>
                   <div className="dash-onboard-text">
                     <span className="dash-onboard-title">Ask AI Copilot</span>

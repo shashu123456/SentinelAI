@@ -242,7 +242,7 @@ export default function OrgDashboard() {
           <span className="dash-panel-title">QUICK ACTIONS</span>
         </div>
         <div className="dash-actions-grid">
-          <Link to="/org/teams" className="dash-action-card">
+          <Link to="/beta/org/teams" className="dash-action-card">
             <div className="dash-action-icon blue"><Users size={20} /></div>
             <div className="dash-action-text">
               <span className="dash-action-name">Manage Teams</span>
@@ -250,7 +250,7 @@ export default function OrgDashboard() {
             </div>
             <ChevronRight size={14} className="dash-action-arrow" />
           </Link>
-          <Link to="/org/invitations" className="dash-action-card">
+          <Link to="/beta/org/invitations" className="dash-action-card">
             <div className="dash-action-icon green"><Target size={20} /></div>
             <div className="dash-action-text">
               <span className="dash-action-name">Invite Members</span>
@@ -258,7 +258,7 @@ export default function OrgDashboard() {
             </div>
             <ChevronRight size={14} className="dash-action-arrow" />
           </Link>
-          <Link to="/org/api-keys" className="dash-action-card">
+          <Link to="/beta/org/api-keys" className="dash-action-card">
             <div className="dash-action-icon purple"><Zap size={20} /></div>
             <div className="dash-action-text">
               <span className="dash-action-name">API Keys</span>
@@ -266,7 +266,7 @@ export default function OrgDashboard() {
             </div>
             <ChevronRight size={14} className="dash-action-arrow" />
           </Link>
-          <Link to="/org/settings" className="dash-action-card">
+          <Link to="/beta/org/settings" className="dash-action-card">
             <div className="dash-action-icon orange"><Shield size={20} /></div>
             <div className="dash-action-text">
               <span className="dash-action-name">Org Settings</span>

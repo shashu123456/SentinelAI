@@ -42,8 +42,45 @@ export default function ExecutiveMobile() {
 
   async function fetchDashboard() {
     try {
-      const res = await analytics.getDashboard();
-      setData(res);
+      const [stats, analyticsData] = await Promise.all([
+        scans.dashboard(),
+        analytics.getDashboard().catch(() => null),
+      ]);
+      const trend = analyticsData?.risk_trend || [];
+      let riskTrend = null;
+      if (trend.length >= 2) {
+        const prev = trend[trend.length - 2]?.score;
+        const curr = trend[trend.length - 1]?.score;
+        if (typeof prev === 'number' && typeof curr === 'number' && prev !== 0) {
+          riskTrend = Math.round(((curr - prev) / prev) * 100);
+        }
+      }
+      const scansToday = analyticsData?.scan_activity?.slice(-1)[0]?.scans ?? 0;
+      const criticalCount = Number(stats?.severity_distribution?.Critical ?? 0);
+      const safeCriticalCount = Number.isFinite(criticalCount) ? criticalCount : 0;
+      const avgRisk = typeof stats?.average_risk_score === 'number'
+        ? Math.round(stats.average_risk_score)
+        : null;
+      const recentAlerts = (stats?.recent_scans || []).slice(0, 5).map((scan) => {
+        const score = scan.risk_score ?? 0;
+        const severity = score >= 80 ? 'Critical' : score >= 60 ? 'High' : score >= 40 ? 'Medium' : 'Low';
+        const created = scan.created_at ? new Date(scan.created_at) : null;
+        return {
+          severity,
+          title: `${scan.api_name || `Scan #${scan.id}`} — risk ${score}`,
+          time: created && !Number.isNaN(created.getTime()) ? created.toLocaleString() : 'Just now',
+        };
+      });
+      setData({
+        risk_score: avgRisk,
+        risk_trend: riskTrend,
+        critical_count: safeCriticalCount,
+        critical_trend: null,
+        scans_today: scansToday,
+        avg_fix_time: null,
+        fix_time_trend: null,
+        recent_alerts: recentAlerts,
+      });
       setLastRefresh(new Date());
     } catch (err) {
       console.error('Dashboard fetch failed:', err);
@@ -79,7 +116,7 @@ export default function ExecutiveMobile() {
       value: data.risk_score ?? '—',
       icon: Shield,
       color: 'var(--accent-cyan)',
-      suffix: '/100',
+      suffix: data.risk_score == null ? '' : '/100',
       trend: data.risk_trend,
     },
     {
@@ -103,7 +140,7 @@ export default function ExecutiveMobile() {
       value: data.avg_fix_time ?? '—',
       icon: Clock,
       color: 'var(--accent-yellow)',
-      suffix: 'h',
+      suffix: data.avg_fix_time == null ? '' : 'h',
       trend: data.fix_time_trend,
     },
   ] : [];
@@ -169,7 +206,7 @@ export default function ExecutiveMobile() {
                   </span>
                   <span className="exec-kpi-label">{kpi.label}</span>
                 </div>
-                {kpi.trend && (
+                {Number.isFinite(kpi.trend) && kpi.trend !== 0 && (
                   <span className={`exec-kpi-trend ${kpi.trend > 0 ? 'up' : 'down'}`}>
                     {kpi.trend > 0 ? '↑' : '↓'} {Math.abs(kpi.trend)}%
                   </span>
@@ -202,11 +239,11 @@ export default function ExecutiveMobile() {
             <Shield size={20} />
             <span>New Scan</span>
           </button>
-          <button className="exec-action-card" onClick={() => navigate('/copilot')}>
+          <button className="exec-action-card" onClick={() => navigate('/beta/copilot')}>
             <span style={{ fontSize: 20 }}>🤖</span>
             <span>AI Copilot</span>
           </button>
-          <button className="exec-action-card" onClick={() => navigate('/vulnerabilities')}>
+          <button className="exec-action-card" onClick={() => navigate('/beta/vulnerabilities')}>
             <AlertTriangle size={20} />
             <span>Findings</span>
           </button>
@@ -221,7 +258,7 @@ export default function ExecutiveMobile() {
       <section className="exec-mobile-section" aria-label="Recent alerts">
         <div className="exec-section-header">
           <h2 className="exec-section-title">Recent Alerts</h2>
-          <button className="exec-section-link" onClick={() => navigate('/security-events')}>
+          <button className="exec-section-link" onClick={() => navigate('/beta/security-events')}>
             View all <ChevronRight size={14} />
           </button>
         </div>

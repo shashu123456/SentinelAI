@@ -856,7 +856,7 @@ function ApiKeysTab() {
     <div className="settings-section">
       <div className="settings-section-header">
         <h2>API Keys</h2>
-        <Link to="/org/api-keys" className="settings-btn primary">
+        <Link to="/beta/org/api-keys" className="settings-btn primary">
           <Key size={14} /> Manage Keys
         </Link>
       </div>
@@ -866,7 +866,7 @@ function ApiKeysTab() {
           <Key size={32} />
           <p>API keys live in the organization workspace</p>
           <span>
-            Create, view and revoke keys on the <Link to="/org/api-keys">API Keys page</Link>.
+            Create, view and revoke keys on the <Link to="/beta/org/api-keys">API Keys page</Link>.
           </span>
         </div>
       </div>

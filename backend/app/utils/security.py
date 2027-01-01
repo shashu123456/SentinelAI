@@ -109,6 +109,7 @@ def revoke_access_token(token: str) -> None:
 
 
 async def get_current_user(
+    request: Request,
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
@@ -125,6 +126,15 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="User account is disabled"
         )
+    if request.method not in ("GET", "HEAD", "OPTIONS") and not request.url.path.startswith(
+        "/api/auth/"
+    ):
+        demo_email = (settings.SENTINEL_DEMO_EMAIL or "").strip().lower()
+        if demo_email and (user.email or "").strip().lower() == demo_email:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The demo account is read-only. Create a free account to run scans.",
+            )
     return user
 
 

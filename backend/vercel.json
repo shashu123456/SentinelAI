@@ -4,6 +4,13 @@
       "maxDuration": 60
     }
   },
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "https://sentinelai-web.vercel.app",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/openapi.json",
