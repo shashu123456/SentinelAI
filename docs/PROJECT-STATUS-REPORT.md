@@ -114,7 +114,7 @@ running the GitHub Action once, PyPI publish).
 - Docs archive: 16 superseded strategy/audit/design docs moved to `docs/archive/`
   with an index; `docs/INDEX.md` updated; moved-doc links fixed.
 
-## 3. Pushed, deployed and verified (2026-12-31)
+## 3. Pushed, deployed and verified (2026-12-31; refreshed 2027-01-01 in 3c)
 
 - [x] Deleted stale local tags `v1.1.0` and `v1.2.0`; tagged `v1.4.0` on `6ad2a4e`.
 - [x] Merged `fix/benchmark-and-release-hygiene` fast-forward into `main`; pushed
@@ -130,14 +130,42 @@ running the GitHub Action once, PyPI publish).
 
 ## 3b. Remaining optional work
 
-- [ ] Recapture screenshots from the live deploy (1440 px and 390 px).
-- [ ] Open `/agent-guard` in the browser against the live deploy to confirm the
-  page renders; it was checked by tests and build only, not viewed.
+> Updated 2027-01-01: screenshots and the authenticated `/agent-guard` browser
+> pass are now **done** (see 3c). Only the three optional items below remain.
+
+- [x] Recapture screenshots from the live deploy (1440 px and 390 px). Done
+  2027-01-01 — 12 primary captures refreshed + 2 new AgentGuard shots; see
+  `docs/PROJECT-PREVIEW.md` and `docs/EVIDENCE-FINAL.md` current-build section.
+- [x] Open `/agent-guard` in the browser against the live deploy to confirm the
+  page renders. Done 2027-01-01 after demo login (desktop + 390px, no horizontal
+  scroll); unauthenticated route shows login gate, not 404.
 - [ ] Run the GitHub Action once on GitHub to confirm the SARIF upload works.
-- [ ] Optional: publish `sentinelai-cli` to PyPI or attach the wheel to a release.
+  (Note: the example scans `samples/vulnerable_api.yaml` with `fail-on: high`, so
+  its scan step is expected to exit non-zero by design while SARIF uploads.)
+- [ ] Optional: publish `sentinelai-cli` to PyPI or attach the wheel to a GitHub
+  release. Needs a PyPI token / GitHub release upload; not done.
 - [ ] Optional polish: Coverage page fetches rule counts from the backend
   registries instead of static text (the text currently matches the registries:
-  40 cases / 6 classes / 6 taint rules / 48 pattern rules).
+  40 cases / 6 classes / 6 taint rules / 48 pattern rules). Not done.
+
+## 3c. Independent re-verification — 2027-01-01
+
+- [x] Full backend suite re-run: **1,166 passed, 2 skipped, 17 deselected**
+  (572.68 s); targeted AgentGuard/taint/scanner-depth: **74 passed**.
+- [x] Benchmark re-run: **42/42 findings, detection 1.00, 0 false positives**,
+  exit 0 (gate >= 0.90 per class).
+- [x] Frontend `npm test -- --run`: **35 passed (6 files)**; `npm run build`:
+  exit 0, entry `index-BejgjWRk.js` (230.71 kB).
+- [x] Local `main` clean and synced with `origin/main`; HEAD `d544710`; tag
+  `v1.4.0` on `6ad2a4e`.
+- [x] CI run 52947582539 on `d544710`: **9/9 success**.
+- [x] Live API: `/api/health` healthy; `/api/v1/version` returns commit
+  `d544710e7bccad261ea140d5d850d456e903f763` / build `d544710`.
+- [x] Live web serves `index-BejgjWRk.js` matching local build; fresh full-page
+  screenshots captured 2027-01-01 from live at 1440px and 390px in light/dark
+  (landing, login, reports, scan detail, new scan, coverage, AgentGuard).
+- [x] Tracked-file check: no `.env.local`, `.secrets`, `sessions_store.db`,
+  `sentinelai.log`, `node_modules` or venv tracked.
 
 ## 4. Facts to keep honest
 

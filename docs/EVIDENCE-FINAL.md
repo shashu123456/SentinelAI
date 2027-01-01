@@ -3,7 +3,53 @@
 Every figure below came from a command run against the commit named next to it.
 Where something was not run, this file says so.
 
-- Date: 2026-11-17
+## Current build verification — 2027-01-01 (v1.4.0, live commit `d544710`)
+
+This section supersedes the historical build sections below for "what is current".
+
+- Repo clean on `main`, synced with `origin/main`; HEAD `d544710`; tag `v1.4.0` on code commit `6ad2a4e`.
+- Backend full suite: `1,166 passed, 2 skipped, 17 deselected` (572.68 s, exit 0).
+- Feature suites: `test_agent_guard.py` + `test_python_taint.py` + `test_scanner_depth.py` -> `74 passed`.
+- Benchmark: `42/42` expected findings (`spec 25/25`, `SAST 10/10`, `deps 7/7`), detection `1.00`, `0 FP`, exit 0, gate `>= 0.90`.
+- Frontend: `35 passed (6 files)`; `npm run build` exit 0; entry `index-BejgjWRk.js` (230.71 kB).
+- Live API: `/api/health` -> `{"status":"healthy"}`; `/api/v1/version` -> commit `d544710e7bccad261ea140d5d850d456e903f763`, build `d544710`, env production.
+- Live web: HTTP 200, serves `assets/index-BejgjWRk.js` (same as local build).
+- CI: run `52947582539` on `d544710` -> success, 9/9 jobs (run `52945976195` on `6ad2a4e` also 9/9).
+- Secret hygiene: no `.env.local`, `.secrets`, `sessions_store.db`, `sentinelai.log`, `node_modules` or venv tracked.
+
+### Fresh screenshots and AgentGuard browser check — 2027-01-01
+
+Captured full-page with headless Chromium over CDP from `https://sentinelai-web.vercel.app`
+(live build `d544710`, bundle `index-BejgjWRk.js`). Anonymous shots were taken signed
+out; protected shots used the read-only demo session (token held only in browser
+`localStorage`, never written to disk). Every 390px capture has
+`document.scrollWidth == window.innerWidth`.
+
+| File | Route | Session | Pixels | Distinct colours |
+|---|---|---|---|---|
+| `landing.png` | `/` | anonymous, light | 1440x3808 | 18035 |
+| `landing-mobile.png` | `/` | anonymous, light | 390x6596 | 14114 |
+| `landing-dark.png` | `/` | anonymous, dark | 1440x3808 | 13276 |
+| `login.png` / `login-demo-1440.png` | `/login` | signed out | 1440x900 | 4534 |
+| `reports.png` / `reports-1440.png` | `/reports` | demo | 1440x1019 | 3132 |
+| `reports-mobile.png` / `reports-390.png` | `/reports` | demo | 390x1421 | 3747 |
+| `scan-detail.png` / `scan-detail-1440.png` | `/scan/4` | demo | 1440x3326 | 3090 |
+| `scan-detail-mobile.png` / `scan-detail-390.png` | `/scan/4` | demo | 390x5525 | 3569 |
+| `scans-new.png` | `/scans/new` | demo | 1440x1183 | 2707 |
+| `coverage.png` | `/coverage` | demo | 1440x1796 | 2730 |
+| `agent-guard.png` | `/agent-guard` | demo | 1440x900 | 2441 |
+| `agent-guard-390.png` | `/agent-guard` | demo | 390x1057 | 3624 |
+
+AgentGuard authenticated browser check (2027-01-01): `/agent-guard` renders the
+"Prompt-injection probe" page after demo login with the 40-case / 6-class copy and
+consent-gated form; unauthenticated `/agent-guard` shows the login gate (not 404).
+Reports page rendered live seeded data (`3 Scans`, `88 Findings`); Reports mobile
+had no horizontal overflow. The older `342b29b` / `70c6fef` capture sections below
+are kept as historical evidence only.
+
+---
+
+- Historical pass date: 2026-11-17
 - Branch: `main`, in sync with `origin/main`
 - Verified commit: `87c2968` (full: `87c2968c31314f5bbd689e4802cdd258b75a5e13`)
 - Deployed API build at verification: bb865ab (code commit 87c2968).

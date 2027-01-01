@@ -10,17 +10,16 @@ prioritized, reproducible findings with a fix instruction for each.
 | API health | https://sentinelai-api.vercel.app/api/health — HTTP 200 |
 | API version | https://sentinelai-api.vercel.app/api/v1/version |
 | Source | https://github.com/shashu123456/SentinelAI |
-| CI | v1.4.0 [run 52945976195](https://github.com/shashu123456/SentinelAI/actions/runs/52945976195) on `6ad2a4e` — 9/9; earlier: code fix run 44374212731 — 8/8, docs run 44537481731 — 8/8 |
+| CI | v1.4.0 [run 52945976195](https://github.com/shashu123456/SentinelAI/actions/runs/52945976195) on `6ad2a4e` — 9/9; latest docs run [52947582539](https://github.com/shashu123456/SentinelAI/actions/runs/52947582539) on `d544710` — 9/9; earlier: code fix run 44374212731 — 8/8, docs run 44537481731 — 8/8 |
 
 > The health route is `/api/health` (or `/api/v1/health`). `/health` returns 404 —
-> verified against the live API on 2026-11-18.
+> verified against the live API on 2027-01-01.
 >
-> The demo-path screenshots and measurements were captured from the deployed
-> `342b29b` build — the fix that unwrapped the API response envelope — when the live
-> API reported `342b29b`. The docs commit `6d011fa` was observed live afterwards.
-> Vercel rebuilds on every push, so a later docs-only commit can change the live
-> version SHA while the shipped code remains `342b29b`; the served bundle hash
-> (`index-XGuVbAcl.js`) is what proves the app code did not change.
+> **Current screenshot set:** every recruiter-facing screenshot was recaptured on
+> 2027-01-01 from the live deploy at code commit `d544710` (served bundle
+> `index-BejgjWRk.js`, identical to the local build). The older `342b29b`/`70c6fef`
+> captures are superseded; `landing-before-dark.png` and the badge crops remain only
+> as historical evidence in `docs/EVIDENCE-FINAL.md`.
 
 ## What it does
 
@@ -76,77 +75,73 @@ deployed build (`342b29b`):
 | 5 `demo-requirements.txt` | dependency manifest | 74 | 80/100 Critical |
 | 6 `demo-code.zip` | source code (SAST) | 2 | 60/100 High |
 
-## Screenshots
+## Screenshots — recaptured 2027-01-01 (v1.4.0 live build)
 
-Captured from `https://sentinelai-web.vercel.app` at DPR 1. The five files named
-`reports-1440`, `reports-390`, `scan-detail-1440`, `scan-detail-390` and
-`login-demo-1440` come from the deployed `342b29b` build (live JS
-`index-XGuVbAcl.js`). `landing.png`, `landing-mobile.png`, `landing-dark.png` and
-`login.png` are earlier captures from `70c6fef` and predate the `bc798cf` visual
-pass — they are marked historical where they appear.
+Captured full-page from `https://sentinelai-web.vercel.app` at DPR 1 using headless
+Chromium over CDP. Live API returned commit `d544710` and the live page served
+`assets/index-BejgjWRk.js` (identical to the local build). Anonymous pages were
+captured signed out; `/reports`, `/scan/4`, `/scans/new`, `/coverage` and
+`/agent-guard` used the read-only demo session (token only in the browser's
+`localStorage`). No horizontal scroll on any 390px capture
+(`scrollWidth == innerWidth`).
 
-**Landing — desktop** *(historical: captured at `70c6fef`, before the `bc798cf` visual pass)*
+**Landing — desktop (light)**
 
 ![Landing page, desktop](screenshots/landing.png)
 
-**Landing — mobile (390px)** *(historical: captured at `70c6fef`, before the `bc798cf` visual pass)*
+**Landing — mobile (390px, light)**
 
 ![Landing page, mobile](screenshots/landing-mobile.png)
 
-**Reports — desktop**: KPI strip, search, kind filter, three seeded scans.
-
-![Reports page, desktop](screenshots/reports.png)
-
-**Reports — mobile**: stacked cards, bottom navigation.
-
-![Reports page, mobile](screenshots/reports-mobile.png)
-
-**Landing — dark theme** *(historical: captured at `70c6fef`)*: `sentinelai-theme=dark` written to storage and the page
-reloaded; `data-theme="dark"`, body `rgb(33, 24, 49)`, feature cards `rgb(55, 42, 78)`.
+**Landing — dark theme**: `sentinelai-theme=dark` in storage; `data-theme="dark"`.
 
 ![Landing page, dark theme](screenshots/landing-dark.png)
 
-**Scan detail**: summary and severity breakdown above the findings, fix instruction
-visible, technical detail collapsed.
+**Login — desktop**: sign-in form plus the **Try the live demo** button.
 
-![Scan detail, desktop](screenshots/scan-detail.png)
+![Login page with demo entry](screenshots/login.png)
 
-**New scan**: one upload box, three scanner tiles, SAST labelled as source code.
+**Reports — desktop (1440px)**: three seeded demo scans (3 scans / 88 findings /
+3 high-risk / average risk 73), search and kind filter.
 
-![New scan, desktop](screenshots/scans-new.png)
-
-**Coverage**: what each scanner checks and what is deliberately out of scope.
-
-![Coverage page, desktop](screenshots/coverage.png)
-
-### Demo data flow — current build
-
-The five captures below were taken from the deployed `342b29b` build, after the
-envelope fix. They are the proof that login, Reports and scan detail read real
-records rather than the API wrapper.
-
-**Reports — desktop (1440px)**: three seeded scans, KPI strip 3 scans / 88 findings /
-3 high-risk / average risk 73.
-
-![Reports page, desktop, current build](screenshots/reports-1440.png)
+![Reports page, desktop](screenshots/reports.png)
 
 **Reports — mobile (390px)**: stacked cards, bottom navigation, no horizontal scroll.
 
-![Reports page, mobile, current build](screenshots/reports-390.png)
+![Reports page, mobile](screenshots/reports-mobile.png)
 
-**Scan detail — desktop (1440px)**: `Demo Petstore API`, 12 findings, risk 80
-(Critical), 4 endpoints.
+**Scan detail — desktop (1440px)**: `Demo Petstore API` — 12 findings, risk 80
+(Critical), 4 endpoints, fix instruction per finding and collapsed technical detail.
 
-![Scan detail, desktop, current build](screenshots/scan-detail-1440.png)
+![Scan detail, desktop](screenshots/scan-detail.png)
 
-**Scan detail — mobile (390px)**: same scan at 390px, scrollWidth == innerWidth.
+**Scan detail — mobile (390px)**: same scan at 390px, full page.
 
-![Scan detail, mobile, current build](screenshots/scan-detail-390.png)
+![Scan detail, mobile](screenshots/scan-detail-mobile.png)
 
-**Login — desktop (1440px)**: the demo button sits under the sign-in form and lands
-on `/reports` with a read-only demo session.
+**New scan — desktop**: one upload box, three scanner tiles, SAST labelled as source code.
 
-![Login page with demo entry, current build](screenshots/login-demo-1440.png)
+![New scan, desktop](screenshots/scans-new.png)
+
+**Coverage — desktop**: what each scanner checks and what is deliberately out of scope.
+
+![Coverage page, desktop](screenshots/coverage.png)
+
+**AgentGuard — desktop (1440px)**: enabled prompt-injection probe page (40 fixed
+prompts, 6 injection classes, consent checkbox, target URL + optional auth header).
+
+![AgentGuard page, desktop](screenshots/agent-guard.png)
+
+**AgentGuard — mobile (390px)**: same page at 390px, no horizontal scroll.
+
+![AgentGuard page, mobile](screenshots/agent-guard-390.png)
+
+The `-1440` / `-390` variants (`reports-1440.png`, `reports-390.png`,
+`scan-detail-1440.png`, `scan-detail-390.png`, `login-demo-1440.png`) are the same
+current captures kept for older links. Historical evidence crops
+(`landing-before-dark.png`, `reports-badge-*.png`, and old `beta-dashboard.png`/
+`copilot.png`) remain only in `docs/EVIDENCE-FINAL.md`; they are not current-build
+screenshots.
 
 ## Architecture
 
@@ -179,10 +174,10 @@ a Docker build, and a post-deploy smoke test.
 | Backend tests | 1,166 passed / 2 skipped / 17 deselected in the full local run on 2026-12-31 (`docs/EVIDENCE-FINAL.md` §15); earlier record: 1,090 passed / 2 skipped (`§7`) |
 | Frontend tests | 35 passed / 35 (`npm test` in `frontend`, re-run 2026-12-31) and `npm run build` exit 0 |
 | Scanner benchmark | 42 of 42 expected findings, 0 false positives (spec 25/25, SAST 10/10, deps 7/7), re-measured 2026-12-31 with `tests/benchmark/run_benchmark.py`; gate 0.90 overall and per class — see `docs/BENCHMARK.md` |
-| Live API | Verified 2026-12-31 after the v1.4.0 push: `/api/health` -> `{"status":"healthy"}`; `/api/v1/version` -> commit `6ad2a4e330fd3b2330db21d326381bca3de11c40`, build `6ad2a4e`; `GET /api/agent-guard/corpus` and `POST /api/agent-guard/probe` -> 401 without a token (routes live). Earlier record: commit `342b29b` / docs `6d011fa` |
-| Web build | `https://sentinelai-web.vercel.app/` -> HTTP 200; serves bundle `assets/index-BejgjWRk.js`, the same bundle hash as the local `npm run build` for `6ad2a4e` |
+| Live API | Verified 2027-01-01: `/api/health` -> `{"status":"healthy"}`; `/api/v1/version` -> commit `d544710e7bccad261ea140d5d850d456e903f763`, build `d544710`, env production. v1.4.0 code commit `6ad2a4e` verified 2026-12-31; live API commit has since advanced only by docs verification commits |
+| Web build | `https://sentinelai-web.vercel.app/` -> HTTP 200; serves bundle `assets/index-BejgjWRk.js`, the same bundle hash as the local `npm run build` |
 | HTTP surface | 182 route decorators (`@router.get|post|put|patch|delete`) across the routers in `backend/app/api` |
-| Screenshots | 20 files in `docs/screenshots`: 5 demo-path captures from `342b29b`, 12 earlier page captures from `70c6fef`, 1 historical before-dark landing, 2 badge crops — listed in `docs/EVIDENCE-FINAL.md` §11 with pixel dimensions and colour counts |
+| Screenshots | 22 files in `docs/screenshots`: 12 primary pages recaptured 2027-01-01 from the live `d544710` build (1440px + 390px, light/dark, incl. `agent-guard.png` and `agent-guard-390.png`), 5 `-1440`/`-390` link aliases, and 5 historical evidence files (`landing-before-dark.png`, two badge crops, old `beta-dashboard.png`/`copilot.png`) |
 
 ## Honest boundaries
 
@@ -197,8 +192,9 @@ a Docker build, and a post-deploy smoke test.
 - **No autofix** — findings include a fix instruction; nothing is patched.
 - **AgentGuard is opt-in and scoped** — it sends 40 fixed test prompts to an
   endpoint you confirm you own; private/local targets are blocked by default. It
-  is not one of the three static scanners. Live deploy verification of v1.4.0 is
-  pending a push.
+  is not one of the three static scanners. Live deploy of v1.4.0 verified
+  2027-01-01 (page renders after demo login; API routes live; unauthenticated API
+  calls return 401).
 - The demo account is read-only; organisation/team and Beta routes exist in the app
   but are not part of this demo path.
 
@@ -213,6 +209,6 @@ text column, so the page read as a single faint column.
 
 ![Landing after, bloom-first light theme](screenshots/landing.png)
 
-*After — historical capture from the deployed `70c6fef` build (later restyled in
-`bc798cf`), full page at 1440px: two-column hero with a 480px radar panel, white
-cards on bloom surfaces, volt only on actions.*
+*After — current live build (`d544710`, bundle `index-BejgjWRk.js`), recaptured
+2027-01-01, full page at 1440px: two-column hero with radar panel, white cards on
+bloom surfaces, volt only on actions.*
