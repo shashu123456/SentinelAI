@@ -18,7 +18,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
-from app.models.models import AuthorizedUse, Scan, User
+from app.models.models import AIAnalysis, AuthorizedUse, Finding, Report, Scan, User
 from app.services.audit_service import record_action
 from app.utils.logger import logger
 from app.utils.security import get_client_ip, get_current_user
@@ -93,11 +93,14 @@ def delete_my_data(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DeleteDataResult:
-    """Delete every scan (and its findings/reports via cascade) for the caller."""
+    """Delete every scan and its child findings, reports and AI analysis for the caller."""
     scan_ids = [row[0] for row in db.query(Scan.id).filter(Scan.user_id == current_user.id).all()]
     if scan_ids:
-        # Findings, reports and AI analysis cascade from the scan rows.
-        db.execute(delete(Scan).where(Scan.user_id == current_user.id))
+        # Production Postgres enforces the scan foreign keys; remove children first.
+        db.execute(delete(Finding).where(Finding.scan_id.in_(scan_ids)))
+        db.execute(delete(AIAnalysis).where(AIAnalysis.scan_id.in_(scan_ids)))
+        db.execute(delete(Report).where(Report.scan_id.in_(scan_ids)))
+        db.execute(delete(Scan).where(Scan.id.in_(scan_ids)))
     record_action(
         db,
         "account.data_deleted",

@@ -61,9 +61,30 @@ def test_delete_data_removes_scans_but_keeps_account(client, auth_headers):
     before = client.get("/api/scans/", headers=auth_headers)
     assert len(before.json()) >= 1
 
+    from sqlalchemy import func, select
+
+    from app.database.database import SessionLocal
+    from app.models.models import AIAnalysis, Finding, Report, Scan
+
+    with SessionLocal() as db:
+        scan_ids = [row[0] for row in db.execute(select(Scan.id)).all()]
+        assert scan_ids
+        finding_count = db.scalar(
+            select(func.count()).select_from(Finding).where(Finding.scan_id.in_(scan_ids))
+        )
+        assert finding_count > 0
+
     deleted = client.post("/api/account/delete-data", headers=auth_headers)
     assert deleted.status_code == 200, deleted.text
     assert deleted.json()["deleted_scans"] >= 1
+
+    with SessionLocal() as db:
+        for model in (Finding, AIAnalysis, Report):
+            remaining = db.scalar(
+                select(func.count()).select_from(model).where(model.scan_id.in_(scan_ids))
+            )
+            assert remaining == 0
+        assert db.scalar(select(func.count()).select_from(Scan).where(Scan.id.in_(scan_ids))) == 0
 
     after = client.get("/api/scans/", headers=auth_headers)
     assert after.json() == []
